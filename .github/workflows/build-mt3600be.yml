@@ -38,6 +38,7 @@ env:
   TZ: Asia/Shanghai
   OPENWRT_DIR: /workdir/immortalwrt
   MAOFAN_DIR: /workdir/luci-theme-maofan
+  ISTORE_DIR: /workdir/istore
 
 jobs:
   build:
@@ -70,12 +71,14 @@ jobs:
             qemu-utils re2c rsync scons squashfs-tools subversion swig texinfo uglifyjs \
             upx-ucl unzip vim wget xmlto xxd zlib1g-dev zstd
 
-      - name: Clone ImmortalWrt & MaoFan theme sources
+      - name: Clone ImmortalWrt, MaoFan theme & iStore sources
         run: |
           git clone --depth=1 -b "${{ inputs.immortalwrt_branch }}" \
             https://github.com/immortalwrt/immortalwrt.git "${OPENWRT_DIR}"
           git clone --depth=1 \
             https://github.com/huladabang/luci-theme-maofan.git "${MAOFAN_DIR}"
+          git clone --depth=1 \
+            https://github.com/linkease/istore.git "${ISTORE_DIR}"
           cd "${OPENWRT_DIR}"
           echo "IMMORTALWRT_REV=$(git rev-parse --short HEAD)" >> "$GITHUB_ENV"
           echo "BUILD_DATE=$(date +%Y%m%d-%H%M)" >> "$GITHUB_ENV"
@@ -113,12 +116,15 @@ jobs:
           sed -i 's/\r$//' "${OPENWRT_DIR}/.config"
           cd "${OPENWRT_DIR}"
           make defconfig
-          echo "=== Verifying selected MT3600BE target, Chinese i18n, MaoFan & custom packages ==="
-          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_glinet_gl-mt3600be=|CONFIG_LUCI_LANG_zh_Hans=|luci-i18n-base-zh-cn=|luci-theme-maofan=|luci-app-maofan=|maofan-data=|maofan-stun=|luci-app-mt3600be|luci-i18n-mt3600be|luci-app-mtk-hqos=|luci-i18n-mtk-hqos-zh-cn=|luci-app-conntrack-stats=|luci-i18n-conntrack-stats-zh-cn=|kmod-mt7990' .config || true
+          echo "=== Verifying selected MT3600BE target, Chinese i18n, MaoFan, iStore, Docker & custom packages ==="
+          grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_glinet_gl-mt3600be=|CONFIG_LUCI_LANG_zh_Hans=|luci-i18n-base-zh-cn=|luci-theme-maofan=|luci-app-maofan=|luci-app-store=|luci-app-dockerman=|CONFIG_PACKAGE_dockerd=|luci-app-diskman=|luci-app-mt3600be|luci-app-mtk-hqos=|luci-app-conntrack-stats=|kmod-mt7990' .config || true
           grep -q '^CONFIG_LUCI_LANG_zh_Hans=y$' .config || { echo "ERROR: CONFIG_LUCI_LANG_zh_Hans=y missing after defconfig!"; exit 1; }
           grep -q '^CONFIG_PACKAGE_luci-i18n-base-zh-cn=y$' .config || { echo "ERROR: luci-i18n-base-zh-cn missing after defconfig!"; exit 1; }
           grep -q '^CONFIG_PACKAGE_luci-theme-maofan=y$' .config || { echo "ERROR: luci-theme-maofan missing after defconfig!"; exit 1; }
           grep -q '^CONFIG_PACKAGE_luci-app-maofan=y$' .config || { echo "ERROR: luci-app-maofan missing after defconfig!"; exit 1; }
+          grep -q '^CONFIG_PACKAGE_luci-app-store=y$' .config || { echo "ERROR: luci-app-store missing after defconfig!"; exit 1; }
+          grep -q '^CONFIG_PACKAGE_luci-app-dockerman=y$' .config || { echo "ERROR: luci-app-dockerman missing after defconfig!"; exit 1; }
+          grep -q '^CONFIG_PACKAGE_dockerd=y$' .config || { echo "ERROR: dockerd missing after defconfig!"; exit 1; }
 
       - name: Download source tarballs
         working-directory: /workdir/immortalwrt
@@ -176,8 +182,10 @@ jobs:
               - Fixed `iwinfo` multi-radio (`radio0` 2.4 GHz vs `radio1` 5 GHz) interface resolution & scan `NL80211_ATTR_VIF_RADIO_MASK`
               - Fixed MT7990 Band 1 (5 GHz) RRO ring init, MAC TX-free path, packed DMA ring control fields, and 5 GHz 3-RX chain RSSI reporting
               - Fixed MT7990 5 GHz STA wireless bridging (VHT beamformee STS=2), proper PCIe `wifi-reset-gpios`, default `country=CN`, non-MLO/TWT PS sync fix (Issue #1196), and 5 GHz MU-BF stall workaround (Issue #1220)
-            - **Default Theme & Built-in Simplified Chinese**:
+            - **Default Theme, iStore & Built-in Simplified Chinese**:
               - Default theme: **MaoFan (`huladabang/luci-theme-maofan`)** + Home Network Dashboard (`luci-app-maofan`, `maofan-data`, `maofan-stun`)
+              - Pre-installed **iStore App Store (`luci-app-store`, native APK)** + fast PKU ImmortalWrt mirror (404 `video` feed removed, `uhttpd` timeout raised)
+              - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`**
               - Full built-in Simplified Chinese (`CONFIG_LUCI_LANG_zh_Hans=y`) for system & all plugins
             - **GL-MT3600BE Cooling Fan Control** (`系统 -> 散热风扇控制`), **Physical Button Control** (`系统 -> 物理按钮控制`), **MT7987A Hardware QoS (`PPE + 32-Queue QDMA HQoS`)** (`网络 -> 硬件 QoS`), and **Real-Time & Historical Connection Count Statistics** (`状态 -> 网络连接数统计`).
 
