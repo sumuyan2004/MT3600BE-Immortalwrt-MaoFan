@@ -9,7 +9,7 @@ uci set system.@system[0].zonename='Asia/Shanghai'
 uci set system.@system[0].timezone='CST-8'
 uci commit system
 
-# 2. LuCI Simplified Chinese UI & MaoFan default theme
+# 2. LuCI Simplified Chinese UI, MaoFan default theme & uhttpd timeout
 uci -q set luci.languages.zh_cn='简体中文 (Chinese)'
 uci set luci.main.lang='zh_cn'
 if [ -d /www/luci-static/maofan ]; then
@@ -17,6 +17,19 @@ if [ -d /www/luci-static/maofan ]; then
 	uci set luci.main.mediaurlbase='/luci-static/maofan'
 fi
 uci commit luci
+
+# Raise uhttpd CGI/network timeout so LuCI package manager (apk) won't get killed mid-flight
+uci -q set uhttpd.main.script_timeout='180'
+uci -q set uhttpd.main.network_timeout='60'
+uci commit uhttpd 2>/dev/null || true
+
+# Use fast PKU ImmortalWrt mirror and comment out non-existent snapshots video feed (HTTP 404)
+if [ -f /etc/apk/repositories.d/distfeeds.list ]; then
+	sed -i \
+		-e 's|https://downloads\.immortalwrt\.org/|https://mirrors.pku.edu.cn/immortalwrt/|g' \
+		-e 's|^\(https://.*/video/packages\.adb\)$|# \1|' \
+		/etc/apk/repositories.d/distfeeds.list
+fi
 
 # 3. Enable Firewall4 Software + MediaTek PPE / WED Hardware Flow Offloading
 uci set firewall.@defaults[0].flow_offloading='1'
@@ -59,8 +72,9 @@ if uci -q get luci_statistics.collectd_thermal >/dev/null 2>&1; then
 fi
 uci commit luci_statistics 2>/dev/null || true
 
-# 7. Enable MaoFan collector & custom GL-MT3600BE services
+# 7. Enable MaoFan collector, iStore taskd & custom GL-MT3600BE services
 [ -x /etc/init.d/maofan-collector ] && /etc/init.d/maofan-collector enable
+[ -x /etc/init.d/tasks ] && /etc/init.d/tasks enable
 [ -x /etc/init.d/mt3600be_fan ] && /etc/init.d/mt3600be_fan enable
 [ -x /etc/init.d/mt3600be_button ] && /etc/init.d/mt3600be_button enable
 [ -x /etc/init.d/mtk_hqos ] && /etc/init.d/mtk_hqos enable
