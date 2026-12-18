@@ -11,12 +11,14 @@ OPENWRT_DIR="${1:-$PWD}"
 ENABLE_MT76_PATCHES="${ENABLE_MT76_PATCHES:-true}"
 ENABLE_HQOS_PATCH="${ENABLE_HQOS_PATCH:-true}"
 MAOFAN_DIR="${MAOFAN_DIR:-}"
+ISTORE_DIR="${ISTORE_DIR:-}"
 
 echo "=== Customizing ImmortalWrt tree: ${OPENWRT_DIR} ==="
 echo "  REPO_DIR=${REPO_DIR}"
 echo "  ENABLE_MT76_PATCHES=${ENABLE_MT76_PATCHES}"
 echo "  ENABLE_HQOS_PATCH=${ENABLE_HQOS_PATCH}"
 echo "  MAOFAN_DIR=${MAOFAN_DIR:-<auto>}"
+echo "  ISTORE_DIR=${ISTORE_DIR:-<auto>}"
 
 # Verify target tree
 if [ ! -f "${OPENWRT_DIR}/rules.mk" ] || [ ! -d "${OPENWRT_DIR}/target/linux/mediatek" ]; then
@@ -94,6 +96,17 @@ else
 	git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git "${MAOFAN_TMP}"
 	cp -a "${MAOFAN_TMP}"/packages/* "${CUSTOM_PKG_DEST}/"
 	rm -rf "${MAOFAN_TMP}"
+fi
+
+if [ -n "${ISTORE_DIR}" ] && [ -d "${ISTORE_DIR}/luci" ]; then
+	echo "--- Installing iStore packages from ${ISTORE_DIR}/luci ---"
+	cp -a "${ISTORE_DIR}"/luci/* "${CUSTOM_PKG_DEST}/"
+else
+	echo "--- Cloning linkease/istore into ${CUSTOM_PKG_DEST} ---"
+	ISTORE_TMP="$(mktemp -d)"
+	git clone --depth=1 https://github.com/linkease/istore.git "${ISTORE_TMP}"
+	cp -a "${ISTORE_TMP}"/luci/* "${CUSTOM_PKG_DEST}/"
+	rm -rf "${ISTORE_TMP}"
 fi
 
 # Normalize line endings & ensure executable bits on all scripts (critical when pushed from Windows)
