@@ -1,0 +1,257 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# GL-MT3600BE PWM fan control daemon (curve + manual + dual CPU/Wi-Fi sensors + failsafe)
+
+. /lib/functions.sh
+
+STATE_FILE="/var/run/mt3600be_fan.state"
+TZ_TEMP="/sys/class/thermal/thermal_zone0/temp"
+TZ_POLICY="/sys/class/thermal/thermal_zone0/policy"
+
+find_pwm_hwmon() {
+	local d name
+	for d in /sys/class/hwmon/hwmon*; do
+		[ -r "$d/name" ] || continue
+		name=$(cat "$d/name" 2>/dev/null)
+		if [ "$name" = "pwmfan" ] && [ -w "$d/pwm1" ]; then
+			echo "$d"
+			return 0
+		fi
+	done
+	for d in /sys/class/hwmon/hwmon*; do
+		if [ -w "$d/pwm1" ]; then
+			echo "$d"
+			return 0
+		fi
+	done
+	return 1
+}
+
+read_cpu_temp() {
+	if [ -r "$TZ_TEMP" ]; then
+		local raw
+		raw=$(cat "$TZ_TEMP" 2>/dev/null)
+		[ -n "$raw" ] && echo $((raw / 1000)) && return 0
+	fi
+	echo 0
+}
+
+read_wifi_temp() {
+	local d name raw val max_val=0
+	for d in /sys/class/hwmon/hwmon*; do
+		[ -r "$d/name" ] || continue
+		name=$(cat "$d/name" 2>/dev/null)
+		case "$name" in
+			mt7996*|mt76*|phy*)
+				if [ -r "$d/temp1_input" ]; then
+					raw=$(cat "$d/temp1_input" 2>/dev/null)
+					if [ -n "$raw" ] && [ "$raw" -gt 0 ] 2>/dev/null; then
+						val=$((raw / 1000))
+						[ "$val" -gt "$max_val" ] && max_val=$val
+					fi
+				fi
+				;;
+		esac
+	done
+	echo "$max_val"
+}
+
+restore_and_exit() {
+	[ -w "$TZ_POLICY" ] && echo "step_wise" > "$TZ_POLICY" 2>/dev/null
+	rm -f "$STATE_FILE"
+	exit 0
+}
+
+trap restore_and_exit INT TERM
+
+# Load UCI config
+MODE="curve"
+SENSOR="max"
+MANUAL_PWM=50
+POLL_INTERVAL=2
+HYSTERESIS=3
+MIN_RUNNING_PWM=20
+KICKSTART_EN=1
+KICKSTART_PWM=60
+EMERGENCY_TEMP=88
+POINTS_RAW=""
+
+add_point_cb() {
+	local cfg="$1"
+	local t p
+	config_get t "$cfg" temp
+	config_get p "$cfg" pwm
+	case "$t" in ''|*[!0-9]*) return ;; esac
+	case "$p" in ''|*[!0-9]*) return ;; esac
+	[ "$p" -gt 100 ] && p=100
+	POINTS_RAW="${POINTS_RAW}${t} ${p}
+"
+}
+
+load_cfg() {
+	config_load mt3600be_fan
+	config_get MODE main mode 'curve'
+	config_get SENSOR main sensor 'max'
+	config_get MANUAL_PWM main manual_pwm 50
+	config_get POLL_INTERVAL main poll_interval 2
+	config_get HYSTERESIS main hysteresis 3
+	config_get MIN_RUNNING_PWM main min_running_pwm 20
+	config_get_bool KICKSTART_EN main kickstart_enable 1
+	config_get KICKSTART_PWM main kickstart_pwm 60
+	config_get EMERGENCY_TEMP main emergency_temp 88
+	POINTS_RAW=""
+	config_foreach add_point_cb point
+
+	[ "$POLL_INTERVAL" -lt 1 ] 2>/dev/null && POLL_INTERVAL=2
+	[ "$POLL_INTERVAL" -gt 30 ] 2>/dev/null && POLL_INTERVAL=30
+	[ "$MANUAL_PWM" -lt 0 ] 2>/dev/null && MANUAL_PWM=0
+	[ "$MANUAL_PWM" -gt 100 ] 2>/dev/null && MANUAL_PWM=100
+	[ "$HYSTERESIS" -lt 0 ] 2>/dev/null && HYSTERESIS=0
+	[ "$HYSTERESIS" -gt 15 ] 2>/dev/null && HYSTERESIS=15
+	[ "$MIN_RUNNING_PWM" -lt 0 ] 2>/dev/null && MIN_RUNNING_PWM=0
+	[ "$MIN_RUNNING_PWM" -gt 100 ] 2>/dev/null && MIN_RUNNING_PWM=100
+	[ "$EMERGENCY_TEMP" -lt 60 ] 2>/dev/null && EMERGENCY_TEMP=88
+
+	if [ -z "$POINTS_RAW" ]; then
+		POINTS_RAW="42 0
+50 30
+60 55
+72 80
+82 100"
+	fi
+	POINTS_SORTED=$(printf '%s\n' "$POINTS_RAW" | awk 'NF==2' | sort -n -k1,1)
+}
+
+calc_curve_pct() {
+	local temp="$1"
+	printf '%s\n' "$POINTS_SORTED" | awk -v t="$temp" '
+		BEGIN { n = 0 }
+		{ n++; ts[n] = $1 + 0; ps[n] = $2 + 0 }
+		END {
+			if (n == 0) { print 50; exit }
+			if (t <= ts[1]) { print ps[1]; exit }
+			if (t >= ts[n]) { print ps[n]; exit }
+			for (i = 1; i < n; i++) {
+				if (t >= ts[i] && t <= ts[i+1]) {
+					dt = ts[i+1] - ts[i]
+					if (dt <= 0) { print ps[i+1]; exit }
+					pct = ps[i] + (ps[i+1] - ps[i]) * (t - ts[i]) / dt
+					printf "%d\n", int(pct + 0.5)
+					exit
+				}
+			}
+			print ps[n]
+		}
+	'
+}
+
+load_cfg
+
+HWMON_DIR=""
+TRIES=0
+while [ -z "$HWMON_DIR" ] && [ "$TRIES" -lt 15 ]; do
+	HWMON_DIR=$(find_pwm_hwmon)
+	[ -n "$HWMON_DIR" ] && break
+	TRIES=$((TRIES + 1))
+	sleep 1
+done
+
+[ -n "$HWMON_DIR" ] || {
+	logger -t mt3600be-fand "pwmfan hwmon device not found"
+	exit 1
+}
+
+PWM_FILE="$HWMON_DIR/pwm1"
+RPM_FILE="$HWMON_DIR/fan1_input"
+
+# Take ownership from kernel step_wise governor cleanly
+[ -w "$TZ_POLICY" ] && echo "user_space" > "$TZ_POLICY" 2>/dev/null
+
+LAST_PCT=-1
+LAST_TEMP=-999
+EFF_TEMP=0
+
+while true; do
+	CPU_T=$(read_cpu_temp)
+	WIFI_T=$(read_wifi_temp)
+
+	case "$SENSOR" in
+		cpu)
+			CUR_T=$CPU_T
+			;;
+		wifi)
+			if [ "$WIFI_T" -gt 0 ]; then
+				CUR_T=$WIFI_T
+			else
+				CUR_T=$CPU_T
+			fi
+			;;
+		*)
+			CUR_T=$CPU_T
+			[ "$WIFI_T" -gt "$CUR_T" ] && CUR_T=$WIFI_T
+			;;
+	esac
+
+	FAILSAFE=0
+	if [ "$CUR_T" -ge "$EMERGENCY_TEMP" ]; then
+		TARGET_PCT=100
+		FAILSAFE=1
+		EFF_TEMP=$CUR_T
+	elif [ "$MODE" = "manual" ]; then
+		TARGET_PCT=$MANUAL_PWM
+		EFF_TEMP=$CUR_T
+	else
+		# Apply hysteresis: react immediately on temperature rise,
+		# only allow temperature drop when delta >= HYSTERESIS
+		if [ "$LAST_TEMP" -eq -999 ] || [ "$CUR_T" -ge "$LAST_TEMP" ]; then
+			EFF_TEMP=$CUR_T
+			LAST_TEMP=$CUR_T
+		elif [ $((LAST_TEMP - CUR_T)) -ge "$HYSTERESIS" ]; then
+			EFF_TEMP=$CUR_T
+			LAST_TEMP=$CUR_T
+		else
+			EFF_TEMP=$LAST_TEMP
+		fi
+		TARGET_PCT=$(calc_curve_pct "$EFF_TEMP")
+	fi
+
+	# Clamp and enforce minimum running PWM if non-zero
+	[ "$TARGET_PCT" -lt 0 ] 2>/dev/null && TARGET_PCT=0
+	[ "$TARGET_PCT" -gt 100 ] 2>/dev/null && TARGET_PCT=100
+	if [ "$TARGET_PCT" -gt 0 ] && [ "$TARGET_PCT" -lt "$MIN_RUNNING_PWM" ] && [ "$MODE" = "curve" ]; then
+		TARGET_PCT=$MIN_RUNNING_PWM
+	fi
+
+	# Keep thermal_zone0 in user_space in case another script touched it
+	if [ -r "$TZ_POLICY" ]; then
+		CUR_POL=$(cat "$TZ_POLICY" 2>/dev/null)
+		[ "$CUR_POL" != "user_space" ] && [ -w "$TZ_POLICY" ] && echo "user_space" > "$TZ_POLICY" 2>/dev/null
+	fi
+
+	# Kickstart when spinning up from 0%
+	if [ "$KICKSTART_EN" = "1" ] && [ "$LAST_PCT" -le 0 ] && [ "$TARGET_PCT" -gt 0 ] && [ "$TARGET_PCT" -lt "$KICKSTART_PWM" ]; then
+		KICK_RAW=$((KICKSTART_PWM * 255 / 100))
+		echo "$KICK_RAW" > "$PWM_FILE" 2>/dev/null
+		sleep 1
+	fi
+
+	PWM_RAW=$((TARGET_PCT * 255 / 100))
+	[ "$PWM_RAW" -gt 255 ] && PWM_RAW=255
+	[ "$PWM_RAW" -lt 0 ] && PWM_RAW=0
+
+	CUR_RAW=$(cat "$PWM_FILE" 2>/dev/null)
+	if [ "$CUR_RAW" != "$PWM_RAW" ]; then
+		echo "$PWM_RAW" > "$PWM_FILE" 2>/dev/null
+	fi
+	LAST_PCT=$TARGET_PCT
+
+	RPM=0
+	[ -r "$RPM_FILE" ] && RPM=$(cat "$RPM_FILE" 2>/dev/null)
+	[ -z "$RPM" ] && RPM=0
+
+	printf '{"mode":"%s","sensor":"%s","cpu_temp":%d,"wifi_temp":%d,"effective_temp":%d,"target_pct":%d,"pwm_raw":%d,"rpm":%d,"failsafe":%d}\n' \
+		"$MODE" "$SENSOR" "$CPU_T" "$WIFI_T" "$EFF_TEMP" "$TARGET_PCT" "$PWM_RAW" "$RPM" "$FAILSAFE" > "${STATE_FILE}.tmp" && \
+		mv -f "${STATE_FILE}.tmp" "$STATE_FILE"
+
+	sleep "$POLL_INTERVAL"
+done

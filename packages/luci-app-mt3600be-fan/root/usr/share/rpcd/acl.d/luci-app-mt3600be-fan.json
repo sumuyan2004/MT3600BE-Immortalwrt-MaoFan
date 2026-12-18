@@ -1,0 +1,17 @@
+{
+	"luci-app-mt3600be-fan": {
+		"description": "Grant access to GL-MT3600BE Fan Control",
+		"read": {
+			"ubus": {
+				"luci.mt3600be_fan": [ "status" ]
+			},
+			"uci": [ "mt3600be_fan" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.mt3600be_fan": [ "set_manual" ]
+			},
+			"uci": [ "mt3600be_fan" ]
+		}
+	}
+}

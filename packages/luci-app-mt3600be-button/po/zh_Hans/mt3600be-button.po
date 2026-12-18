@@ -1,0 +1,130 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Physical Buttons"
+msgstr "物理按钮控制"
+
+msgid "GL-MT3600BE Physical Button Control"
+msgstr "GL-MT3600BE 物理按钮控制"
+
+msgid "Customize the GL.iNet GL-MT3600BE side toggle switch (GPIO 3 / BTN_0) and Reset button short press (GPIO 4, 1-4 seconds). Standard Reset <1s (reboot) and >=5s (factory reset) remain intact for recovery safety."
+msgstr "自定义 GL.iNet GL-MT3600BE 侧面物理拨动开关（GPIO 3 / BTN_0）和 Reset 复位键短按（GPIO 4，1–4 秒）的功能。原生的 Reset <1秒重启与 >=5秒恢复出厂设置保持不变，防止误操作变砖。"
+
+msgid "Hardware Button Live Status"
+msgstr "硬件按钮实时状态"
+
+msgid "Side Toggle Switch (BTN_0 / GPIO 3):"
+msgstr "侧面物理拨动开关 (BTN_0 / GPIO 3)："
+
+msgid "ON (GPIO 3 HIGH)"
+msgstr "开启位 (ON / GPIO 3 高电平)"
+
+msgid "OFF (GPIO 3 LOW)"
+msgstr "关闭位 (OFF / GPIO 3 低电平)"
+
+msgid "Unknown"
+msgstr "未知"
+
+msgid "Switch ON"
+msgstr "开关 ON"
+
+msgid "Switch OFF"
+msgstr "开关 OFF"
+
+msgid "Reset 1-4s"
+msgstr "Reset 短按 (1-4秒)"
+
+msgid "Test: %s"
+msgstr "测试：%s"
+
+msgid "Triggered test action: %s"
+msgstr "已触发测试动作：%s"
+
+msgid "Recent Button Event Log:"
+msgstr "近期按钮事件日志："
+
+msgid "No button events recorded yet."
+msgstr "暂无按钮触发记录。"
+
+msgid "General Settings"
+msgstr "基础设置"
+
+msgid "Enable Custom Button Actions"
+msgstr "启用自定义物理按钮功能"
+
+msgid "Sync Side Switch State on Boot"
+msgstr "开机时同步侧面开关状态"
+
+msgid "Automatically execute the matching ON or OFF switch action at router startup."
+msgstr "路由器启动完成后自动读取侧面开关当前物理位置并执行对应动作。"
+
+msgid "Status LED Blink Feedback"
+msgstr "动作执行时指示灯闪烁反馈"
+
+msgid "Target VPN Network Interface"
+msgstr "目标 VPN 网络接口"
+
+msgid "Logical OpenWrt network interface name controlled by VPN actions (e.g. wg0, ovpn)."
+msgstr "供 VPN 开关动作控制的逻辑网络接口名（如 wg0、ovpn）。"
+
+msgid "Side Toggle Switch — ON Position (Pressed / GPIO 3 HIGH)"
+msgstr "侧面拨动开关 — 开启位 (ON / GPIO 3 高电平)"
+
+msgid "Side Toggle Switch — OFF Position (Released / GPIO 3 LOW)"
+msgstr "侧面拨动开关 — 关闭位 (OFF / GPIO 3 低电平)"
+
+msgid "Reset Button — Short Press (1–4 Seconds, GPIO 4)"
+msgstr "Reset 按钮 — 短按 1–4 秒 (GPIO 4)"
+
+msgid "Action"
+msgstr "执行动作"
+
+msgid "Custom Shell Command"
+msgstr "自定义 Shell 命令"
+
+msgid "None (Disabled)"
+msgstr "无动作（禁用）"
+
+msgid "Enable All Wi-Fi Radios"
+msgstr "开启全部 Wi-Fi"
+
+msgid "Disable All Wi-Fi Radios"
+msgstr "关闭全部 Wi-Fi"
+
+msgid "Toggle All Wi-Fi Radios"
+msgstr "切换全部 Wi-Fi 开关"
+
+msgid "Turn Status LEDs ON"
+msgstr "开启状态指示灯"
+
+msgid "Turn Status LEDs OFF"
+msgstr "关闭状态指示灯"
+
+msgid "Toggle Status LEDs"
+msgstr "切换状态指示灯"
+
+msgid "Fan Turbo Mode (100%)"
+msgstr "风扇强冷模式 (100%)"
+
+msgid "Fan Automatic Cooling Curve"
+msgstr "恢复风扇温控曲线"
+
+msgid "Toggle Fan Turbo / Curve"
+msgstr "切换风扇强冷 / 温控曲线"
+
+msgid "Start Configured VPN Interface"
+msgstr "启动指定 VPN 接口"
+
+msgid "Stop Configured VPN Interface"
+msgstr "停止指定 VPN 接口"
+
+msgid "Toggle Configured VPN Interface"
+msgstr "切换指定 VPN 接口"
+
+msgid "Enable Hardware QoS"
+msgstr "启用硬件 QoS"
+
+msgid "Disable Hardware QoS"
+msgstr "关闭硬件 QoS"

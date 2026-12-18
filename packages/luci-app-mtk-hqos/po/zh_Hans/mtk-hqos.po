@@ -1,0 +1,205 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Hardware QoS (HQoS)"
+msgstr "硬件 QoS (HQoS)"
+
+msgid "MediaTek Hardware QoS (HQoS)"
+msgstr "MediaTek 硬件 QoS (PPE + QDMA HQoS)"
+
+msgid "Configure MT7987A PPE + QDMA hardware priority queues, guaranteed/capped bandwidth shapers, and pre-offload nftables traffic classification rules."
+msgstr "配置 MT7987A 的 PPE + QDMA 硬件优先级队列、最小保障/最大限速整形器，以及硬件卸载前的 nftables 流量分类规则。"
+
+msgid "Hardware QoS Live Status (MT7987A PPE + 32-Queue QDMA)"
+msgstr "硬件 QoS 实时状态 (MT7987A PPE + 32 队列 QDMA)"
+
+msgid "QDMA HQoS Kernel Engine"
+msgstr "QDMA 硬件 QoS 内核引擎"
+
+msgid "PPE Hardware Offload (fw4)"
+msgstr "PPE 硬件流卸载 (fw4)"
+
+msgid "Wi-Fi WED 3.1 Offload"
+msgstr "Wi-Fi WED 3.1 硬件加速"
+
+msgid "Active (WED 3.1)"
+msgstr "运行中 (WED 3.1)"
+
+msgid "Enabled (Waiting)"
+msgstr "已开启（等待挂载）"
+
+msgid "PPE Hardware-Bound Flows"
+msgstr "PPE 硬件已卸载流数"
+
+msgid "nftables Classification"
+msgstr "nftables 分类表"
+
+msgid "Not Detected"
+msgstr "未检测到内核支持"
+
+msgid "ACTIVE (HW)"
+msgstr "硬件运行中"
+
+msgid "Ready (Disabled)"
+msgstr "已就绪（未开启）"
+
+msgid "Enabled (PPE)"
+msgstr "已开启 (PPE)"
+
+msgid "Disabled"
+msgstr "未开启"
+
+msgid "Loaded (prio -5)"
+msgstr "已加载 (优先级 -5)"
+
+msgid "Inactive"
+msgstr "未启用"
+
+msgid "Unlimited"
+msgstr "不限速"
+
+msgid "Hardware flow offloading is currently disabled in Firewall4. Enable it for full 2.5GbE PPE + QDMA line-rate HQoS."
+msgstr "当前防火墙未开启硬件流卸载（Hardware flow offloading），开启后才能发挥 2.5GbE 线速 PPE + QDMA 硬件 QoS。"
+
+msgid "Enable Hardware Flow Offloading Now"
+msgstr "一键开启硬件流卸载"
+
+msgid "Firewall hardware flow offloading enabled."
+msgstr "已开启防火墙硬件流卸载并正在重载防火墙。"
+
+msgid "Active QDMA Hardware Queue Shapers (read live from silicon registers):"
+msgstr "当前生效的 QDMA 硬件队列整形器（直接读取芯片寄存器）："
+
+msgid "QID"
+msgstr "队列 ID"
+
+msgid "Role / Direction"
+msgstr "方向 / 角色"
+
+msgid "Scheduler"
+msgstr "调度器"
+
+msgid "Min Guaranteed"
+msgstr "最小保障速率"
+
+msgid "Max Cap"
+msgstr "最大上限速率"
+
+msgid "WFQ Weight"
+msgstr "WFQ 权重"
+
+msgid "HW Register"
+msgstr "硬件寄存器值"
+
+msgid "WAN Default (eth0 / SCH0)"
+msgstr "WAN 默认队列 (eth0 / SCH0)"
+
+msgid "LAN Default (eth1 / SCH1)"
+msgstr "LAN 默认队列 (eth1 / SCH1)"
+
+msgid "Upload Class %d (WAN eth0)"
+msgstr "上行分类 %d (WAN eth0)"
+
+msgid "Download Class %d (LAN eth1)"
+msgstr "下行分类 %d (LAN eth1)"
+
+msgid "Queue %d"
+msgstr "队列 %d"
+
+msgid "No active hardware HQoS queues programmed yet."
+msgstr "暂未配置生效的硬件 HQoS 队列。"
+
+msgid "Note: QDMA hardware queues shape WAN upload (eth0 / SCH0, including Wi-Fi -> WAN) and wired LAN download (eth1 / SCH1) at line rate (~0% CPU). For WAN -> Wi-Fi wireless download, DSCP/WMM priority is preserved automatically, or use SQM (CAKE) if software ingress AQM is desired."
+msgstr "说明：QDMA 硬件队列以线速（近 0% CPU 占用）整形所有 WAN 上行（eth0 / SCH0，包含 Wi-Fi 到外网上传）与有线 LAN 下行（eth1 / SCH1）。对于外网到 Wi-Fi 的无线下行流量，系统会自动保留 DSCP/WMM 空口优先级，如需入向软件队列管理也可搭配内置的 SQM (CAKE)。"
+
+msgid "Global Settings"
+msgstr "全局设置"
+
+msgid "Enable Hardware QoS"
+msgstr "启用硬件 QoS"
+
+msgid "WAN Upload Total Cap (Mbps)"
+msgstr "WAN 上行总上限 (Mbps)"
+
+msgid "Global fallback upload ceiling for classes whose Max Upload is 0 (0 = unlimited). Set ~95% of your ISP upload bandwidth for best queuing control."
+msgstr "当某分类的最大上行设为 0 时使用的全局上行上限（0 表示不限速）。建议设为宽带上行带宽的 95% 左右。"
+
+msgid "LAN Download Total Cap (Mbps)"
+msgstr "LAN 下行总上限 (Mbps)"
+
+msgid "Global fallback download ceiling for classes whose Max Download is 0 (0 = unlimited)."
+msgstr "当某分类的最大下行设为 0 时使用的全局下行上限（0 表示不限速）。"
+
+msgid "Default Class ID for Unmatched Traffic"
+msgstr "未匹配流量的默认分类 ID"
+
+msgid "Class ID (1-12) assigned to flows that do not match any specific rule below."
+msgstr "未命中下方任何分类规则的流量将被归入该分类 ID (1–12)。"
+
+msgid "Hardware QoS Priority Classes (1–12)"
+msgstr "硬件 QoS 优先级分类 (1–12)"
+
+msgid "Each class maps to two dedicated hardware QDMA queues: Upload Q(3+ID) on SCH0 and Download Q(19+ID) on SCH1. Higher WFQ weight receives more bandwidth during congestion."
+msgstr "每个分类自动映射到两个独立 QDMA 硬件队列：上行 Q(3+ID) 绑定 SCH0，下行 Q(19+ID) 绑定 SCH1。拥塞时 WFQ 权重越高分得带宽越大。"
+
+msgid "Class ID"
+msgstr "分类 ID"
+
+msgid "Name"
+msgstr "名称"
+
+msgid "Up Min (kbps)"
+msgstr "上行保障 (kbps)"
+
+msgid "Up Max (kbps)"
+msgstr "上行上限 (kbps)"
+
+msgid "Down Min (kbps)"
+msgstr "下行保障 (kbps)"
+
+msgid "Down Max (kbps)"
+msgstr "下行上限 (kbps)"
+
+msgid "Weight (1-63)"
+msgstr "权重 (1-63)"
+
+msgid "DSCP Mark"
+msgstr "DSCP 标记"
+
+msgid "Keep"
+msgstr "保持不变"
+
+msgid "Traffic Classification Rules (Evaluated Top-to-Bottom Before PPE Offload)"
+msgstr "流量分类规则（在 PPE 硬件卸载前自上而下匹配）"
+
+msgid "Assign flows by IP/CIDR, MAC address, protocol, destination ports, or DSCP to a Hardware QoS Class ID."
+msgstr "按 IP/网段、MAC 地址、协议、目标端口或 DSCP 将流量分配到指定的硬件 QoS 分类 ID。"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Rule Name"
+msgstr "规则名称"
+
+msgid "IP / CIDR"
+msgstr "IP / 网段"
+
+msgid "Source MAC"
+msgstr "源 MAC"
+
+msgid "Protocol"
+msgstr "协议"
+
+msgid "Any"
+msgstr "全部"
+
+msgid "Dest Ports"
+msgstr "目标端口"
+
+msgid "Match DSCP"
+msgstr "匹配 DSCP"
+
+msgid "Target Class ID"
+msgstr "目标分类 ID"

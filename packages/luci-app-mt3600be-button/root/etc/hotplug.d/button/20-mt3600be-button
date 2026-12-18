@@ -1,0 +1,10 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Handle GL-MT3600BE Reset button short press (1..4s) without conflicting
+# with base-files /etc/rc.button/reset (<1s reboot, >=5s factory reset).
+
+if [ "$BUTTON" = "reset" ] && [ "$ACTION" = "released" ]; then
+	if [ -n "$SEEN" ] && [ "$SEEN" -ge 1 ] && [ "$SEEN" -lt 5 ] 2>/dev/null; then
+		/usr/bin/mt3600be-btn-action reset_short "RESET ${SEEN}s"
+	fi
+fi

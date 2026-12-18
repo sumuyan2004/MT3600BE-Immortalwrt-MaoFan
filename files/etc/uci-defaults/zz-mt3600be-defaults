@@ -1,0 +1,73 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# First-boot defaults for GL.iNet GL-MT3600BE ImmortalWrt custom build
+# Named zz-* so it runs AFTER all 30-* / luci-i18n-* uci-defaults scripts.
+
+# 1. System basics (hostname, timezone)
+uci set system.@system[0].hostname='MT3600BE'
+uci set system.@system[0].zonename='Asia/Shanghai'
+uci set system.@system[0].timezone='CST-8'
+uci commit system
+
+# 2. LuCI Simplified Chinese UI & MaoFan default theme
+uci -q set luci.languages.zh_cn='简体中文 (Chinese)'
+uci set luci.main.lang='zh_cn'
+if [ -d /www/luci-static/maofan ]; then
+	uci -q set luci.themes.Maofan='/luci-static/maofan'
+	uci set luci.main.mediaurlbase='/luci-static/maofan'
+fi
+uci commit luci
+
+# 3. Enable Firewall4 Software + MediaTek PPE / WED Hardware Flow Offloading
+uci set firewall.@defaults[0].flow_offloading='1'
+uci set firewall.@defaults[0].flow_offloading_hw='1'
+uci commit firewall
+
+# 4. Raise nf_conntrack_max to 65536 (512MB RAM can easily handle it)
+mkdir -p /etc/sysctl.d
+cat << 'EOF' > /etc/sysctl.d/99-mt3600be.conf
+net.netfilter.nf_conntrack_max=65536
+EOF
+
+# 5. MT7990 Wireless defaults:
+# - Default regulatory country='CN' if unset/00 (unlocks full 5 GHz channels & power)
+# - 5 GHz tx_queue_data2_burst='4.0' for high throughput
+# - 5 GHz Wi-Fi 7 MU-BF stall workaround (mt76 issue #1220)
+for radio in $(uci -q show wireless | awk -F. '/=wifi-device$/{print $2}' | awk -F= '{print $1}'); do
+	country=$(uci -q get "wireless.${radio}.country")
+	if [ -z "$country" ] || [ "$country" = "00" ]; then
+		uci set "wireless.${radio}.country=CN"
+	fi
+	band=$(uci -q get "wireless.${radio}.band")
+	if [ "$band" = "5g" ]; then
+		burst=$(uci -q get "wireless.${radio}.tx_queue_data2_burst")
+		[ -n "$burst" ] || uci set "wireless.${radio}.tx_queue_data2_burst=4.0"
+		uci set "wireless.${radio}.mu_beamformer=0"
+		uci set "wireless.${radio}.mu_beamformee=0"
+		uci set "wireless.${radio}.he_mu_beamformer=0"
+		uci set "wireless.${radio}.eht_mu_beamformer=0"
+	fi
+done
+uci commit wireless
+
+# 6. Enable collectd conntrack & thermal plugins for historical graphs
+if uci -q get luci_statistics.collectd_conntrack >/dev/null 2>&1; then
+	uci set luci_statistics.collectd_conntrack.enable='1'
+fi
+if uci -q get luci_statistics.collectd_thermal >/dev/null 2>&1; then
+	uci set luci_statistics.collectd_thermal.enable='1'
+fi
+uci commit luci_statistics 2>/dev/null || true
+
+# 7. Enable MaoFan collector & custom GL-MT3600BE services
+[ -x /etc/init.d/maofan-collector ] && /etc/init.d/maofan-collector enable
+[ -x /etc/init.d/mt3600be_fan ] && /etc/init.d/mt3600be_fan enable
+[ -x /etc/init.d/mt3600be_button ] && /etc/init.d/mt3600be_button enable
+[ -x /etc/init.d/mtk_hqos ] && /etc/init.d/mtk_hqos enable
+[ -x /etc/init.d/irqbalance ] && {
+	uci set irqbalance.irqbalance.enabled='1'
+	uci commit irqbalance
+	/etc/init.d/irqbalance enable
+}
+
+exit 0

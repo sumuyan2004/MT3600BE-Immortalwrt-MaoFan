@@ -1,0 +1,124 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "Fan Control"
+msgstr "散热风扇控制"
+
+msgid "GL-MT3600BE Fan Control"
+msgstr "GL-MT3600BE 散热风扇控制"
+
+msgid "Configure custom temperature-to-PWM cooling curve, manual fan speed, and thermal failsafe for GL.iNet GL-MT3600BE."
+msgstr "为 GL.iNet GL-MT3600BE 配置自定义温控散热曲线、手动调节风扇转速及高温安全保护。"
+
+msgid "Live Thermal & Fan Telemetry"
+msgstr "实时温度与风扇状态"
+
+msgid "CPU Temperature"
+msgstr "CPU 温度"
+
+msgid "Wi-Fi Temperature (2.4G / 5G)"
+msgstr "Wi-Fi 芯片温度 (2.4G / 5G)"
+
+msgid "Fan Speed (RPM)"
+msgstr "风扇实时转速 (RPM)"
+
+msgid "PWM Duty Cycle"
+msgstr "PWM 占空比"
+
+msgid "Active Mode / Policy"
+msgstr "当前模式 / 内核策略"
+
+msgid "FAILSAFE 100%"
+msgstr "高温保护 100%"
+
+msgid "Failsafe"
+msgstr "高温保护"
+
+msgid "Cooling Curve Preview (green dot = live operating point)"
+msgstr "散热曲线实时预览（绿点为当前工作状态）"
+
+msgid "Quick Manual Override:"
+msgstr "快速手动调速："
+
+msgid "Apply Manual Speed Now"
+msgstr "立即应用手动转速"
+
+msgid "Manual fan speed set to %d%%"
+msgstr "已将风扇手动转速设置为 %d%%"
+
+msgid "General Settings"
+msgstr "基础设置"
+
+msgid "Enable Fan Controller"
+msgstr "启用风扇控制"
+
+msgid "Control Mode"
+msgstr "控制模式"
+
+msgid "Custom Cooling Curve"
+msgstr "自定义散热曲线"
+
+msgid "Manual Fixed Speed"
+msgstr "手动定速调节"
+
+msgid "Kernel Default (step_wise)"
+msgstr "内核默认策略 (step_wise)"
+
+msgid "Temperature Sensor Source"
+msgstr "温控参考传感器"
+
+msgid "Highest of CPU & Wi-Fi (Recommended)"
+msgstr "CPU 与 Wi-Fi 最高温（推荐）"
+
+msgid "CPU Only (thermal_zone0)"
+msgstr "仅 CPU 温度 (thermal_zone0)"
+
+msgid "Wi-Fi Chip Only (MT7990)"
+msgstr "仅 Wi-Fi 芯片温度 (MT7990)"
+
+msgid "Manual Fan Speed (%)"
+msgstr "手动风扇转速 (%)"
+
+msgid "Polling Interval (seconds)"
+msgstr "轮询检测间隔（秒）"
+
+msgid "Hysteresis (°C)"
+msgstr "迟滞温度 (°C)"
+
+msgid "Temperature drop required before stepping fan speed down, preventing rapid speed oscillation."
+msgstr "降温时需要下降超过该温差才降低转速，防止风扇在临界温度附近频繁启停抖动。"
+
+msgid "Minimum Running Duty (%)"
+msgstr "最低运行占空比 (%)"
+
+msgid "Minimum non-zero PWM percentage in curve mode so the blower spins smoothly."
+msgstr "曲线模式下非零转速时的最小占空比，避免风扇因电压过低停转或异响。"
+
+msgid "Spin-Up Kickstart"
+msgstr "启转补偿脉冲"
+
+msgid "Briefly pulse fan PWM when starting from 0 RPM to overcome static friction."
+msgstr "风扇从 0 RPM 启动至低转速时短暂输出较高脉冲，确保稳定启转。"
+
+msgid "Kickstart Pulse Duty (%)"
+msgstr "启转脉冲占空比 (%)"
+
+msgid "Emergency Failsafe Temperature (°C)"
+msgstr "高温强制满速保护 (°C)"
+
+msgid "Forces 100% fan speed immediately whenever temperature reaches or exceeds this limit, even in Manual mode."
+msgstr "温度达到或超过该阈值时立即强制 100% 满速散热，即使处于手动模式也会生效。"
+
+msgid "Cooling Curve Points"
+msgstr "散热曲线控制点"
+
+msgid "Fan duty cycle is linearly interpolated between points sorted by temperature."
+msgstr "风扇转速将在按温度排序的控制点之间进行平滑线性插值。"
+
+msgid "Temperature (°C)"
+msgstr "温度 (°C)"
+
+msgid "Fan Duty (%)"
+msgstr "风扇转速 (%)"

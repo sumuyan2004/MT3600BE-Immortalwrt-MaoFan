@@ -1,0 +1,192 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Execute configured physical button action on GL-MT3600BE
+
+. /lib/functions.sh
+
+LOG_FILE="/var/run/mt3600be_button.log"
+LED_BLUE="/sys/class/leds/blue:status"
+LED_WHITE="/sys/class/leds/white:status"
+
+log_event() {
+	local msg="$1"
+	local ts
+	ts=$(date '+%Y-%m-%d %H:%M:%S')
+	logger -t mt3600be-button "$msg"
+	printf '%s %s\n' "$ts" "$msg" >> "$LOG_FILE"
+	if [ -f "$LOG_FILE" ]; then
+		tail -n 30 "$LOG_FILE" > "${LOG_FILE}.tmp" 2>/dev/null && mv -f "${LOG_FILE}.tmp" "$LOG_FILE"
+	fi
+}
+
+blink_led() {
+	local led="$LED_WHITE"
+	[ -d "$led" ] || led="$LED_BLUE"
+	[ -d "$led" ] || return 0
+	local orig
+	orig=$(cat "$led/brightness" 2>/dev/null)
+	echo 255 > "$led/brightness" 2>/dev/null
+	sleep 1
+	[ -n "$orig" ] && echo "$orig" > "$led/brightness" 2>/dev/null
+}
+
+set_wifi_all() {
+	local disable="$1"
+	local s
+	for s in $(uci -q show wireless | awk -F. '/=wifi-device$/{print $2}' | awk -F= '{print $1}'); do
+		uci set "wireless.${s}.disabled=${disable}"
+	done
+	uci commit wireless
+	wifi reload >/dev/null 2>&1 &
+}
+
+toggle_wifi_all() {
+	local first dis
+	first=$(uci -q show wireless | awk -F. '/=wifi-device$/{print $2}' | awk -F= '{print $1}' | head -n1)
+	[ -z "$first" ] && return 0
+	dis=$(uci -q get "wireless.${first}.disabled")
+	if [ "$dis" = "1" ]; then
+		set_wifi_all 0
+		log_event "Wi-Fi enabled (toggle)"
+	else
+		set_wifi_all 1
+		log_event "Wi-Fi disabled (toggle)"
+	fi
+}
+
+set_leds() {
+	local val="$1"
+	local d
+	for d in /sys/class/leds/*; do
+		[ -w "$d/brightness" ] || continue
+		echo none > "$d/trigger" 2>/dev/null
+		echo "$val" > "$d/brightness" 2>/dev/null
+	done
+}
+
+toggle_leds() {
+	local cur=0
+	if [ -r "$LED_BLUE/brightness" ]; then
+		cur=$(cat "$LED_BLUE/brightness" 2>/dev/null)
+	elif [ -r "$LED_WHITE/brightness" ]; then
+		cur=$(cat "$LED_WHITE/brightness" 2>/dev/null)
+	fi
+	if [ "${cur:-0}" -gt 0 ] 2>/dev/null; then
+		set_leds 0
+		log_event "LEDs turned OFF"
+	else
+		[ -w "$LED_BLUE/brightness" ] && echo 255 > "$LED_BLUE/brightness" 2>/dev/null
+		log_event "LEDs turned ON"
+	fi
+}
+
+set_fan_mode() {
+	local mode="$1"
+	if [ "$mode" = "turbo" ]; then
+		uci set mt3600be_fan.main.enabled='1'
+		uci set mt3600be_fan.main.mode='manual'
+		uci set mt3600be_fan.main.manual_pwm='100'
+		uci commit mt3600be_fan
+		/etc/init.d/mt3600be_fan reload >/dev/null 2>&1 &
+		log_event "Fan switched to Turbo (100%)"
+	elif [ "$mode" = "curve" ]; then
+		uci set mt3600be_fan.main.enabled='1'
+		uci set mt3600be_fan.main.mode='curve'
+		uci commit mt3600be_fan
+		/etc/init.d/mt3600be_fan reload >/dev/null 2>&1 &
+		log_event "Fan restored to Cooling Curve"
+	else
+		local cur
+		cur=$(uci -q get mt3600be_fan.main.mode)
+		if [ "$cur" = "manual" ]; then
+			set_fan_mode curve
+		else
+			set_fan_mode turbo
+		fi
+	fi
+}
+
+control_vpn() {
+	local op="$1"
+	local iface="$2"
+	[ -z "$iface" ] && iface="wg0"
+	case "$op" in
+		up)
+			ifup "$iface" >/dev/null 2>&1 &
+			log_event "Interface $iface UP"
+			;;
+		down)
+			ifdown "$iface" >/dev/null 2>&1 &
+			log_event "Interface $iface DOWN"
+			;;
+		toggle)
+			if ubus call "network.interface.${iface}" status 2>/dev/null | grep -q '"up": true'; then
+				ifdown "$iface" >/dev/null 2>&1 &
+				log_event "Interface $iface DOWN (toggle)"
+			else
+				ifup "$iface" >/dev/null 2>&1 &
+				log_event "Interface $iface UP (toggle)"
+			fi
+			;;
+	esac
+}
+
+control_hqos() {
+	local en="$1"
+	[ -x /etc/init.d/mtk_hqos ] || return 0
+	uci set mtk_hqos.main.enabled="$en"
+	uci commit mtk_hqos
+	/etc/init.d/mtk_hqos reload >/dev/null 2>&1 &
+	log_event "Hardware QoS enabled=$en"
+}
+
+run_section() {
+	local sec="$1"
+	local trigger_label="$2"
+	local enabled led_fb vpn_iface action cmd
+
+	config_load mt3600be_button
+	config_get_bool enabled main enabled 1
+	[ "$enabled" = "1" ] || return 0
+
+	config_get_bool led_fb main led_feedback 1
+	config_get vpn_iface main vpn_iface 'wg0'
+	config_get action "$sec" action 'none'
+	config_get cmd "$sec" custom_cmd ''
+
+	[ "$action" = "none" ] && return 0
+
+	log_event "Trigger [$trigger_label] -> action=$action"
+
+	case "$action" in
+		wifi_on)    set_wifi_all 0 ;;
+		wifi_off)   set_wifi_all 1 ;;
+		wifi_toggle) toggle_wifi_all ;;
+		led_on)     [ -w "$LED_BLUE/brightness" ] && echo 255 > "$LED_BLUE/brightness" 2>/dev/null ;;
+		led_off)    set_leds 0 ;;
+		led_toggle) toggle_leds ;;
+		fan_turbo)  set_fan_mode turbo ;;
+		fan_curve)  set_fan_mode curve ;;
+		fan_toggle) set_fan_mode toggle ;;
+		vpn_on)     control_vpn up "$vpn_iface" ;;
+		vpn_off)    control_vpn down "$vpn_iface" ;;
+		vpn_toggle) control_vpn toggle "$vpn_iface" ;;
+		hqos_on)    control_hqos 1 ;;
+		hqos_off)   control_hqos 0 ;;
+		custom)
+			if [ -n "$cmd" ]; then
+				sh -c "$cmd" >/dev/null 2>&1 &
+			fi
+			;;
+	esac
+
+	if [ "$led_fb" = "1" ] && [ "$action" != "led_off" ] && [ "$action" != "led_toggle" ]; then
+		blink_led &
+	fi
+}
+
+case "$1" in
+	mode_on|mode_off|reset_short)
+		run_section "$1" "${2:-$1}"
+		;;
+esac

@@ -1,0 +1,232 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# MediaTek MT7987A PPE + QDMA Hardware QoS service
+
+START=94
+STOP=15
+USE_PROCD=1
+
+HQOS_DIR="/sys/kernel/debug/mtk_hqos"
+NFT_TABLE="mtk_hqos"
+
+clean_nft() {
+	nft delete table inet "$NFT_TABLE" 2>/dev/null
+}
+
+reset_hw() {
+	if [ -w "$HQOS_DIR/enable" ]; then
+		echo 0 > "$HQOS_DIR/enable" 2>/dev/null
+	fi
+	if [ -w "$HQOS_DIR/queues" ]; then
+		echo reset > "$HQOS_DIR/queues" 2>/dev/null
+	fi
+}
+
+apply_class_cb() {
+	local sec="$1"
+	local id up_min up_max dn_min dn_max weight dscp
+	config_get id "$sec" id
+	config_get up_min "$sec" up_min_kbps 0
+	config_get up_max "$sec" up_max_kbps 0
+	config_get dn_min "$sec" down_min_kbps 0
+	config_get dn_max "$sec" down_max_kbps 0
+	config_get weight "$sec" weight 16
+	config_get dscp "$sec" dscp_mark ''
+
+	case "$id" in ''|*[!0-9]*) return ;; esac
+	[ "$id" -lt 1 ] || [ "$id" -gt 12 ] && return
+
+	[ "$up_max" = "0" ] && [ "$WAN_MAX_KBPS" -gt 0 ] && up_max="$WAN_MAX_KBPS"
+	[ "$dn_max" = "0" ] && [ "$LAN_MAX_KBPS" -gt 0 ] && dn_max="$LAN_MAX_KBPS"
+
+	[ "$weight" -lt 1 ] 2>/dev/null && weight=1
+	[ "$weight" -gt 63 ] 2>/dev/null && weight=63
+
+	local q_up=$((3 + id))
+	local q_dn=$((19 + id))
+
+	if [ -w "$HQOS_DIR/queues" ]; then
+		# SCH0 = WAN egress (eth0), SCH1 = LAN egress (eth1)
+		echo "$q_up 0 $up_min $up_max $weight" > "$HQOS_DIR/queues" 2>/dev/null
+		echo "$q_dn 1 $dn_min $dn_max $weight" > "$HQOS_DIR/queues" 2>/dev/null
+	fi
+
+	case "$dscp" in
+		ef|cs[0-7]|af[1-4][1-3]|le)
+			local prio_hex
+			prio_hex=$(printf '1:%x' "$id")
+			DSCP_RULES="${DSCP_RULES}		meta priority ${prio_hex} ip dscp set ${dscp}
+		meta priority ${prio_hex} ip6 dscp set ${dscp}
+"
+			;;
+	esac
+}
+
+emit_rule_lines() {
+	local sec="$1"
+	local en proto dports ip_addr mac_addr dscp_match cls
+	config_get_bool en "$sec" enabled 1
+	[ "$en" = "1" ] || return 0
+
+	config_get proto "$sec" proto 'any'
+	config_get dports "$sec" dports ''
+	config_get ip_addr "$sec" ip ''
+	config_get mac_addr "$sec" mac ''
+	config_get dscp_match "$sec" dscp ''
+	config_get cls "$sec" class_id ''
+
+	case "$cls" in ''|*[!0-9]*) return 0 ;; esac
+	[ "$cls" -lt 1 ] || [ "$cls" -gt 12 ] && return 0
+
+	local prio_hex
+	prio_hex=$(printf '1:%x' "$cls")
+
+	local base_match=""
+	if [ -n "$mac_addr" ]; then
+		base_match="${base_match} ether saddr ${mac_addr}"
+	fi
+	if [ -n "$dscp_match" ]; then
+		case "$dscp_match" in
+			ef|cs[0-7]|af[1-4][1-3]|le)
+				base_match="${base_match} ip dscp ${dscp_match}"
+				;;
+		esac
+	fi
+
+	local port_set=""
+	if [ -n "$dports" ]; then
+		port_set="{ $(echo "$dports" | tr ' ' ',' | sed 's/,,*/,/g; s/^,//; s/,$//; s/,/, /g') }"
+	fi
+
+	local act="counter meta priority set ${prio_hex} goto apply_dscp"
+
+	emit_one() {
+		local extra="$1"
+		local m="${base_match}${extra}"
+		case "$proto" in
+			tcp)
+				if [ -n "$port_set" ]; then
+					printf '\t\t%s tcp dport %s %s\n' "$m" "$port_set" "$act"
+				else
+					printf '\t\t%s meta l4proto tcp %s\n' "$m" "$act"
+				fi
+				;;
+			udp)
+				if [ -n "$port_set" ]; then
+					printf '\t\t%s udp dport %s %s\n' "$m" "$port_set" "$act"
+				else
+					printf '\t\t%s meta l4proto udp %s\n' "$m" "$act"
+				fi
+				;;
+			tcpudp)
+				if [ -n "$port_set" ]; then
+					printf '\t\t%s tcp dport %s %s\n' "$m" "$port_set" "$act"
+					printf '\t\t%s udp dport %s %s\n' "$m" "$port_set" "$act"
+				else
+					printf '\t\t%s meta l4proto { tcp, udp } %s\n' "$m" "$act"
+				fi
+				;;
+			icmp)
+				printf '\t\t%s meta l4proto { icmp, ipv6-icmp } %s\n' "$m" "$act"
+				;;
+			*)
+				printf '\t\t%s %s\n' "$m" "$act"
+				;;
+		esac
+	}
+
+	if [ -n "$ip_addr" ]; then
+		case "$ip_addr" in
+			*:*)
+				emit_one " ip6 saddr ${ip_addr}"
+				emit_one " ip6 daddr ${ip_addr}"
+				;;
+			*)
+				emit_one " ip saddr ${ip_addr}"
+				emit_one " ip daddr ${ip_addr}"
+				;;
+		esac
+	else
+		emit_one ""
+	fi
+}
+
+apply_hqos() {
+	local enabled wan_mbps lan_mbps def_cls
+	config_load mtk_hqos
+	config_get_bool enabled main enabled 0
+	config_get wan_mbps main wan_max_mbps 0
+	config_get lan_mbps main lan_max_mbps 0
+	config_get def_cls main default_class 3
+
+	clean_nft
+
+	if [ "$enabled" != "1" ]; then
+		reset_hw
+		return 0
+	fi
+
+	if [ ! -d "$HQOS_DIR" ]; then
+		logger -t mtk_hqos "Kernel debugfs $HQOS_DIR not found"
+		return 1
+	fi
+
+	case "$wan_mbps" in ''|*[!0-9]*) wan_mbps=0 ;; esac
+	case "$lan_mbps" in ''|*[!0-9]*) lan_mbps=0 ;; esac
+	WAN_MAX_KBPS=$((wan_mbps * 1000))
+	LAN_MAX_KBPS=$((lan_mbps * 1000))
+	DSCP_RULES=""
+
+	echo reset > "$HQOS_DIR/queues" 2>/dev/null
+
+	# Configure default base queues Q0 (eth0 WAN, SCH0) and Q1 (eth1 LAN, SCH1)
+	echo "0 0 10000 ${WAN_MAX_KBPS} 16" > "$HQOS_DIR/queues" 2>/dev/null
+	echo "1 1 10000 ${LAN_MAX_KBPS} 16" > "$HQOS_DIR/queues" 2>/dev/null
+
+	config_foreach apply_class_cb class
+
+	local nft_file="/var/run/mtk_hqos.nft"
+	{
+		echo "table inet ${NFT_TABLE} {"
+		echo "	chain apply_dscp {"
+		[ -n "$DSCP_RULES" ] && printf '%s' "$DSCP_RULES"
+		echo "		return"
+		echo "	}"
+		echo "	chain classify {"
+		echo "		type filter hook forward priority -5; policy accept;"
+		config_foreach emit_rule_lines rule
+		case "$def_cls" in
+			[1-9]|1[0-2])
+				printf '\t\tcounter meta priority set 1:%x goto apply_dscp\n' "$def_cls"
+				;;
+		esac
+		echo "	}"
+		echo "}"
+	} > "$nft_file"
+
+	if nft -f "$nft_file"; then
+		echo 1 > "$HQOS_DIR/enable" 2>/dev/null
+		logger -t mtk_hqos "Hardware QoS enabled (WAN cap=${wan_mbps}Mbps, LAN cap=${lan_mbps}Mbps)"
+	else
+		logger -t mtk_hqos "Failed to load nftables ruleset from $nft_file"
+		reset_hw
+		return 1
+	fi
+}
+
+start_service() {
+	apply_hqos
+}
+
+stop_service() {
+	clean_nft
+	reset_hw
+}
+
+reload_service() {
+	apply_hqos
+}
+
+service_triggers() {
+	procd_add_reload_trigger "mtk_hqos"
+}

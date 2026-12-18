@@ -1,0 +1,13 @@
+{
+	"admin/status/conntrack-stats": {
+		"title": "Connection Statistics",
+		"order": 35,
+		"action": {
+			"type": "view",
+			"path": "conntrack-stats/stats"
+		},
+		"depends": {
+			"acl": [ "luci-app-conntrack-stats" ]
+		}
+	}
+}

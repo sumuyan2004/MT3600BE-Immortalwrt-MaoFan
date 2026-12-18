@@ -1,0 +1,17 @@
+config button 'main'
+	option enabled '1'
+	option sync_on_boot '0'
+	option led_feedback '1'
+	option vpn_iface 'wg0'
+
+config switch 'mode_on'
+	option action 'none'
+	option custom_cmd ''
+
+config switch 'mode_off'
+	option action 'none'
+	option custom_cmd ''
+
+config press 'reset_short'
+	option action 'none'
+	option custom_cmd ''

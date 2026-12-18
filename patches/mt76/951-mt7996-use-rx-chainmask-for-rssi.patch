@@ -1,0 +1,27 @@
+From: MT3600BE Custom Build <mt3600be@local>
+Subject: [PATCH] wifi: mt76: mt7996: report RSSI across all active RX chains
+
+On MT7990 Band 1 (5 GHz, 2T3R / 3T3R with 2 spatial streams), mphy->antenna_mask
+only covers 2 chains (0x3) while the hardware RX path uses 3 chains
+(mt7996_rx_chainmask(phy) >> dev->chainshift[band_idx] == 0x7).
+
+Report status->chains using the active hardware RX chainmask (clamped to the
+4 RCPI fields) so RX beacons/scans and data frames include the auxiliary RX
+chain signal instead of discarding chain 2.
+
+---
+ mt7996/mac.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+--- a/mt7996/mac.c
++++ b/mt7996/mac.c
+@@ -529,7 +529,8 @@ mt7996_mac_fill_rx(struct mt7996_dev *de
+ 
+ 		v3 = le32_to_cpu(rxv[3]);
+ 
+-		status->chains = mphy->antenna_mask;
++		status->chains = (mt7996_rx_chainmask(phy) >>
++				  dev->chainshift[band_idx]) & 0xf;
+ 		status->chain_signal[0] = to_rssi(MT_PRXV_RCPI0, v3);
+ 		status->chain_signal[1] = to_rssi(MT_PRXV_RCPI1, v3);
+ 		status->chain_signal[2] = to_rssi(MT_PRXV_RCPI2, v3);

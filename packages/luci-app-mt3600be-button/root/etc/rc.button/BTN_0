@@ -1,0 +1,14 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# GL-MT3600BE side toggle switch (button-mode, GPIO 3, BTN_0, EV_SW)
+
+case "$ACTION" in
+	pressed)
+		/usr/bin/mt3600be-btn-action mode_on "BTN_0 ON"
+		;;
+	released)
+		/usr/bin/mt3600be-btn-action mode_off "BTN_0 OFF"
+		;;
+esac
+
+return 0

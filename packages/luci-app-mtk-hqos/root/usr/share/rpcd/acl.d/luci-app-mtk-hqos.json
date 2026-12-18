@@ -1,0 +1,17 @@
+{
+	"luci-app-mtk-hqos": {
+		"description": "Grant access to MediaTek MT7987A Hardware QoS",
+		"read": {
+			"ubus": {
+				"luci.mtk_hqos": [ "status" ]
+			},
+			"uci": [ "mtk_hqos" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.mtk_hqos": [ "enable_hw_offload" ]
+			},
+			"uci": [ "mtk_hqos" ]
+		}
+	}
+}

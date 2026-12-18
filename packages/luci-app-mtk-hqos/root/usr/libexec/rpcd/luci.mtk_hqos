@@ -1,0 +1,89 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+. /usr/share/libubox/jshn.sh
+
+HQOS_DIR="/sys/kernel/debug/mtk_hqos"
+
+case "$1" in
+	list)
+		echo '{"status":{},"enable_hw_offload":{}}'
+		;;
+	call)
+		case "$2" in
+			status)
+				kernel_support=0
+				hw_enabled=0
+				if [ -r "$HQOS_DIR/enable" ]; then
+					kernel_support=1
+					hw_enabled=$(cat "$HQOS_DIR/enable" 2>/dev/null)
+					[ "$hw_enabled" = "1" ] || hw_enabled=0
+				fi
+
+				fw_sw=$(uci -q get firewall.@defaults[0].flow_offloading)
+				fw_hw=$(uci -q get firewall.@defaults[0].flow_offloading_hw)
+				[ "$fw_sw" = "1" ] || fw_sw=0
+				[ "$fw_hw" = "1" ] || fw_hw=0
+
+				ppe_bound=0
+				for f in /sys/kernel/debug/ppe*/bind /sys/kernel/debug/mtk_ppe*/bind; do
+					[ -r "$f" ] || continue
+					c=$(wc -l < "$f" 2>/dev/null)
+					ppe_bound=$((ppe_bound + ${c:-0}))
+				done
+
+				wed_enabled=0
+				if [ -r /sys/module/mt7996e/parameters/wed_enable ]; then
+					w=$(cat /sys/module/mt7996e/parameters/wed_enable 2>/dev/null)
+					case "$w" in 1|Y|y) wed_enabled=1 ;; esac
+				fi
+				wed_active=0
+				for d in /sys/kernel/debug/wed*; do
+					[ -d "$d" ] && wed_active=1 && break
+				done
+
+				nft_active=0
+				nft list table inet mtk_hqos >/dev/null 2>&1 && nft_active=1
+
+				json_init
+				json_add_int kernel_support "$kernel_support"
+				json_add_int hw_enabled "$hw_enabled"
+				json_add_int fw_flow_offloading "$fw_sw"
+				json_add_int fw_flow_offloading_hw "$fw_hw"
+				json_add_int ppe_bound_flows "$ppe_bound"
+				json_add_int wed_enabled "$wed_enabled"
+				json_add_int wed_active "$wed_active"
+				json_add_int nft_active "$nft_active"
+
+				json_add_array queues
+				if [ -r "$HQOS_DIR/queues" ]; then
+					while read -r qid sch min_k max_k wt cfg raw; do
+						case "$qid" in ''|'#'*|*[!0-9]*) continue ;; esac
+						[ "$cfg" = "1" ] || [ "$qid" = "0" ] || [ "$qid" = "1" ] || continue
+						json_add_object ""
+						json_add_int qid "$qid"
+						json_add_int sch "$sch"
+						json_add_int min_kbps "$min_k"
+						json_add_int max_kbps "$max_k"
+						json_add_int weight "$wt"
+						json_add_int configured "$cfg"
+						json_add_string raw "$raw"
+						json_close_object
+					done < "$HQOS_DIR/queues"
+				fi
+				json_close_array
+
+				json_dump
+				;;
+			enable_hw_offload)
+				uci set firewall.@defaults[0].flow_offloading='1'
+				uci set firewall.@defaults[0].flow_offloading_hw='1'
+				uci commit firewall
+				/etc/init.d/firewall reload >/dev/null 2>&1 &
+				json_init
+				json_add_boolean ok 1
+				json_dump
+				;;
+		esac
+		;;
+esac

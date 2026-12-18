@@ -1,0 +1,14 @@
+{
+	"admin/network/mtk-hqos": {
+		"title": "Hardware QoS (HQoS)",
+		"order": 58,
+		"action": {
+			"type": "view",
+			"path": "mtk-hqos/hqos"
+		},
+		"depends": {
+			"acl": [ "luci-app-mtk-hqos" ],
+			"uci": { "mtk_hqos": true }
+		}
+	}
+}

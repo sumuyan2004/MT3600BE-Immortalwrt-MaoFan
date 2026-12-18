@@ -1,0 +1,14 @@
+{
+	"admin/system/mt3600be-button": {
+		"title": "Physical Buttons",
+		"order": 66,
+		"action": {
+			"type": "view",
+			"path": "mt3600be-button/button"
+		},
+		"depends": {
+			"acl": [ "luci-app-mt3600be-button" ],
+			"uci": { "mt3600be_button": true }
+		}
+	}
+}

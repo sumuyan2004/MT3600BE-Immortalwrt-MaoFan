@@ -1,0 +1,14 @@
+{
+	"admin/system/mt3600be-fan": {
+		"title": "Fan Control",
+		"order": 65,
+		"action": {
+			"type": "view",
+			"path": "mt3600be-fan/fan"
+		},
+		"depends": {
+			"acl": [ "luci-app-mt3600be-fan" ],
+			"uci": { "mt3600be_fan": true }
+		}
+	}
+}

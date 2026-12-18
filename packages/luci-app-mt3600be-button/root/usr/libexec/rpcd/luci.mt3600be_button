@@ -1,0 +1,43 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+. /usr/share/libubox/jshn.sh
+
+case "$1" in
+	list)
+		echo '{"status":{},"test_action":{"section":"mode_on"}}'
+		;;
+	call)
+		case "$2" in
+			status)
+				sw_state="unknown"
+				if [ -r /sys/kernel/debug/gpio ]; then
+					sw_state=$(awk '/mode/{if ($0 ~ /[ \t]hi([ \t]|$)/) print "on"; else if ($0 ~ /[ \t]lo([ \t]|$)/) print "off"; exit}' /sys/kernel/debug/gpio 2>/dev/null)
+					[ -z "$sw_state" ] && sw_state="unknown"
+				fi
+				log_txt=""
+				[ -r /var/run/mt3600be_button.log ] && log_txt=$(cat /var/run/mt3600be_button.log 2>/dev/null)
+
+				json_init
+				json_add_string switch_state "$sw_state"
+				json_add_string log "$log_txt"
+				json_dump
+				;;
+			test_action)
+				read -r input
+				json_load "$input" 2>/dev/null
+				json_get_var sec section ""
+				ok=0
+				case "$sec" in
+					mode_on|mode_off|reset_short)
+						/usr/bin/mt3600be-btn-action "$sec" "LuCI Test ($sec)" >/dev/null 2>&1 &
+						ok=1
+						;;
+				esac
+				json_init
+				json_add_boolean ok "$ok"
+				json_dump
+				;;
+		esac
+		;;
+esac

@@ -1,0 +1,17 @@
+{
+	"luci-app-mt3600be-button": {
+		"description": "Grant access to GL-MT3600BE Physical Button Control",
+		"read": {
+			"ubus": {
+				"luci.mt3600be_button": [ "status" ]
+			},
+			"uci": [ "mt3600be_button" ]
+		},
+		"write": {
+			"ubus": {
+				"luci.mt3600be_button": [ "test_action" ]
+			},
+			"uci": [ "mt3600be_button" ]
+		}
+	}
+}

@@ -1,0 +1,10 @@
+{
+	"luci-app-conntrack-stats": {
+		"description": "Grant access to Real-Time Connection Count Statistics",
+		"read": {
+			"ubus": {
+				"luci.conntrack_stats": [ "summary" ]
+			}
+		}
+	}
+}

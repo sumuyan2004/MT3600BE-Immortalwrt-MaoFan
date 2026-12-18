@@ -1,0 +1,31 @@
+config fan 'main'
+	option enabled '1'
+	option mode 'curve'
+	option sensor 'max'
+	option manual_pwm '50'
+	option poll_interval '2'
+	option hysteresis '3'
+	option min_running_pwm '20'
+	option kickstart_enable '1'
+	option kickstart_pwm '60'
+	option emergency_temp '88'
+
+config point
+	option temp '42'
+	option pwm '0'
+
+config point
+	option temp '50'
+	option pwm '30'
+
+config point
+	option temp '60'
+	option pwm '55'
+
+config point
+	option temp '72'
+	option pwm '80'
+
+config point
+	option temp '82'
+	option pwm '100'

@@ -1,0 +1,113 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+# Fast single-pass awk conntrack statistics collector for LuCI
+
+case "$1" in
+	list)
+		echo '{"summary":{}}'
+		;;
+	call)
+		case "$2" in
+			summary)
+				ct_count=$(cat /proc/sys/net/netfilter/nf_conntrack_count 2>/dev/null)
+				ct_max=$(cat /proc/sys/net/netfilter/nf_conntrack_max 2>/dev/null)
+				[ -z "$ct_count" ] && ct_count=0
+				[ -z "$ct_max" ] && ct_max=16384
+
+				ppe_bound=0
+				for f in /sys/kernel/debug/ppe*/bind /sys/kernel/debug/mtk_ppe*/bind; do
+					[ -r "$f" ] || continue
+					c=$(wc -l < "$f" 2>/dev/null)
+					ppe_bound=$((ppe_bound + ${c:-0}))
+				done
+
+				# Collect hostname hints from dhcp.leases and /etc/hosts
+				awk -v ct_count="$ct_count" -v ct_max="$ct_max" -v ppe_bound="$ppe_bound" '
+				function clean_str(s) {
+					gsub(/[^A-Za-z0-9._:-]/, "", s)
+					return s
+				}
+				FILENAME ~ /dhcp\.leases$/ {
+					if (NF >= 4 && $3 != "" && $4 != "*") {
+						h = clean_str($4)
+						if (h != "") host[$3] = h
+					}
+					next
+				}
+				FILENAME ~ /\/hosts$/ {
+					if ($0 !~ /^[ \t]*#/ && NF >= 2) {
+						h = clean_str($2)
+						if (h != "" && !($1 in host)) host[$1] = h
+					}
+					next
+				}
+				{
+					total++
+					fam = $1
+					proto = $3
+					if (fam == "ipv4") ipv4++
+					else if (fam == "ipv6") ipv6++
+
+					is_offload = (index($0, "[OFFLOAD]") > 0 || index($0, "[HW_OFFLOAD]") > 0)
+					if (is_offload) offloaded++
+
+					if (proto == "tcp") {
+						tcp++
+						st = $6
+						if (st == "ESTABLISHED") st_est++
+						else if (st == "TIME_WAIT") st_tw++
+						else if (st == "SYN_SENT" || st == "SYN_RECV") st_syn++
+						else if (st == "FIN_WAIT" || st == "CLOSE_WAIT" || st == "LAST_ACK") st_fin++
+						else st_other++
+					} else if (proto == "udp") {
+						udp++
+					} else if (proto == "icmp" || proto == "icmpv6") {
+						icmp++
+					} else {
+						other_proto++
+					}
+
+					# Extract first src= token (originating client IP)
+					src = ""
+					for (i = 4; i <= NF; i++) {
+						if (substr($i, 1, 4) == "src=") {
+							src = substr($i, 5)
+							break
+						}
+					}
+					if (src != "") {
+						ip_tot[src]++
+						if (proto == "tcp") {
+							ip_tcp[src]++
+							if ($6 == "ESTABLISHED") ip_est[src]++
+						} else if (proto == "udp") {
+							ip_udp[src]++
+						} else {
+							ip_oth[src]++
+						}
+						if (is_offload) ip_off[src]++
+					}
+				}
+				END {
+					printf "{\"count\":%d,\"parsed\":%d,\"max\":%d,\"ppe_bound\":%d,\"offloaded\":%d,", ct_count + 0, total + 0, ct_max + 0, ppe_bound + 0, offloaded + 0
+					printf "\"ipv4\":%d,\"ipv6\":%d,", ipv4 + 0, ipv6 + 0
+					printf "\"proto\":{\"tcp\":%d,\"udp\":%d,\"icmp\":%d,\"other\":%d},", tcp + 0, udp + 0, icmp + 0, other_proto + 0
+					printf "\"tcp_states\":{\"ESTABLISHED\":%d,\"TIME_WAIT\":%d,\"SYN\":%d,\"FIN_WAIT\":%d,\"OTHER\":%d},", st_est + 0, st_tw + 0, st_syn + 0, st_fin + 0, st_other + 0
+					printf "\"hosts\":["
+					first = 1
+					for (ip in ip_tot) {
+						if (!first) printf ","
+						first = 0
+						h = (ip in host) ? host[ip] : ""
+						printf "{\"ip\":\"%s\",\"host\":\"%s\",\"total\":%d,\"tcp\":%d,\"udp\":%d,\"other\":%d,\"established\":%d,\"offloaded\":%d}", \
+							clean_str(ip), h, ip_tot[ip] + 0, ip_tcp[ip] + 0, ip_udp[ip] + 0, ip_oth[ip] + 0, ip_est[ip] + 0, ip_off[ip] + 0
+					}
+					printf "]}\n"
+				}
+				' $([ -r /tmp/dhcp.leases ] && echo /tmp/dhcp.leases) \
+				  $([ -r /etc/hosts ] && echo /etc/hosts) \
+				  $([ -r /proc/net/nf_conntrack ] && echo /proc/net/nf_conntrack || echo /dev/null)
+				;;
+		esac
+		;;
+esac

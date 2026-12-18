@@ -1,0 +1,132 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+. /usr/share/libubox/jshn.sh
+
+find_pwm_hwmon() {
+	local d name
+	for d in /sys/class/hwmon/hwmon*; do
+		[ -r "$d/name" ] || continue
+		name=$(cat "$d/name" 2>/dev/null)
+		if [ "$name" = "pwmfan" ]; then
+			echo "$d"
+			return 0
+		fi
+	done
+	for d in /sys/class/hwmon/hwmon*; do
+		if [ -r "$d/pwm1" ]; then
+			echo "$d"
+			return 0
+		fi
+	done
+	return 1
+}
+
+read_num() {
+	local v
+	v=$(cat "$1" 2>/dev/null)
+	case "$v" in ''|*[!0-9-]*) echo 0 ;; *) echo "$v" ;; esac
+}
+
+case "$1" in
+	list)
+		echo '{"status":{},"set_manual":{"pwm":50}}'
+		;;
+	call)
+		case "$2" in
+			status)
+				hwmon=$(find_pwm_hwmon)
+				cpu_mc=$(read_num /sys/class/thermal/thermal_zone0/temp)
+				policy=$(cat /sys/class/thermal/thermal_zone0/policy 2>/dev/null)
+				[ -z "$policy" ] && policy="unknown"
+
+				pwm_raw=0
+				rpm=0
+				if [ -n "$hwmon" ]; then
+					pwm_raw=$(read_num "$hwmon/pwm1")
+					rpm=$(read_num "$hwmon/fan1_input")
+				fi
+				pwm_pct=$(( (pwm_raw * 100 + 127) / 255 ))
+
+				wifi0_mc=0
+				wifi1_mc=0
+				wifi_max_mc=0
+				for d in /sys/class/hwmon/hwmon*; do
+					[ -r "$d/name" ] || continue
+					n=$(cat "$d/name" 2>/dev/null)
+					case "$n" in
+						mt7996_*.0)
+							wifi0_mc=$(read_num "$d/temp1_input")
+							[ "$wifi0_mc" -gt "$wifi_max_mc" ] && wifi_max_mc=$wifi0_mc
+							;;
+						mt7996_*.1)
+							wifi1_mc=$(read_num "$d/temp1_input")
+							[ "$wifi1_mc" -gt "$wifi_max_mc" ] && wifi_max_mc=$wifi1_mc
+							;;
+						mt7996*|mt76*)
+							v=$(read_num "$d/temp1_input")
+							[ "$v" -gt "$wifi_max_mc" ] && wifi_max_mc=$v
+							;;
+					esac
+				done
+
+				daemon_running=0
+				pgrep -f /usr/bin/mt3600be-fand >/dev/null 2>&1 && daemon_running=1
+
+				mode=$(uci -q get mt3600be_fan.main.mode)
+				[ -z "$mode" ] && mode="curve"
+				failsafe=0
+				eff_temp=$((cpu_mc / 1000))
+				if [ -r /var/run/mt3600be_fan.state ]; then
+					json_load_file /var/run/mt3600be_fan.state 2>/dev/null
+					json_get_var st_fs failsafe 0
+					json_get_var st_et effective_temp "$eff_temp"
+					failsafe=$st_fs
+					eff_temp=$st_et
+				fi
+
+				json_init
+				json_add_int cpu_temp_mc "$cpu_mc"
+				json_add_int wifi0_temp_mc "$wifi0_mc"
+				json_add_int wifi1_temp_mc "$wifi1_mc"
+				json_add_int wifi_max_temp_mc "$wifi_max_mc"
+				json_add_int effective_temp "$eff_temp"
+				json_add_int pwm_raw "$pwm_raw"
+				json_add_int pwm_pct "$pwm_pct"
+				json_add_int rpm "$rpm"
+				json_add_string policy "$policy"
+				json_add_string mode "$mode"
+				json_add_int daemon_running "$daemon_running"
+				json_add_int failsafe "$failsafe"
+				json_add_string hwmon_dir "${hwmon:-none}"
+				json_dump
+				;;
+			set_manual)
+				read -r input
+				json_load "$input" 2>/dev/null
+				json_get_var pct pwm 50
+				case "$pct" in ''|*[!0-9]*) pct=50 ;; esac
+				[ "$pct" -lt 0 ] && pct=0
+				[ "$pct" -gt 100 ] && pct=100
+
+				uci set mt3600be_fan.main.enabled='1'
+				uci set mt3600be_fan.main.mode='manual'
+				uci set mt3600be_fan.main.manual_pwm="$pct"
+				uci commit mt3600be_fan
+
+				hwmon=$(find_pwm_hwmon)
+				[ -w /sys/class/thermal/thermal_zone0/policy ] && echo "user_space" > /sys/class/thermal/thermal_zone0/policy 2>/dev/null
+				if [ -n "$hwmon" ] && [ -w "$hwmon/pwm1" ]; then
+					raw=$((pct * 255 / 100))
+					echo "$raw" > "$hwmon/pwm1" 2>/dev/null
+				fi
+				/etc/init.d/mt3600be_fan reload >/dev/null 2>&1 &
+
+				json_init
+				json_add_boolean ok 1
+				json_add_int pwm "$pct"
+				json_dump
+				;;
+		esac
+		;;
+esac

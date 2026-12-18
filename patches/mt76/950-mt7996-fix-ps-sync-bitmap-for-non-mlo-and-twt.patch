@@ -1,0 +1,35 @@
+From: GL-MT3600BE ImmortalWrt Maintainer <builder@localhost>
+Subject: [PATCH] wifi: mt76: mt7996: handle non-MLO stations and TWT guard in PS sync bitmap
+
+In mt7996_mcu_rx_ps_sync(), the UNI_PS_MULTI_CLIENT_INFO_BITMAP handler
+skips all non-MLO stations (!sta->mlo) and calls mt7996_mac_sta_ps_set()
+directly, bypassing the TWT guard in mt7996_mcu_ps_transition().
+
+Route bitmap entries through mt7996_mcu_ps_transition() so both MLO and
+non-MLO clients on MT7990/MT7996 receive firmware PS-sync transitions
+reliably without interrupting active TWT sessions.
+---
+
+--- a/mt7996/mcu.c
++++ b/mt7996/mcu.c
+@@ -1331,17 +1331,9 @@
+ 			int i;
+ 
+ 			for (i = 0; i < bitmap_len * 8; i++) {
+-				struct ieee80211_sta *sta;
+-				struct mt76_wcid *wcid;
+-				bool ps;
+-
+-				wcid = mt76_wcid_ptr(dev, i);
+-				sta = wcid_to_sta(wcid);
+-				if (!sta || !sta->mlo)
+-					continue;
+-
+-				ps = bitmap[i / 8] & BIT(i % 8);
+-				mt7996_mac_sta_ps_set(dev, wcid, ps);
++				bool ps = !!(bitmap[i / 8] & BIT(i % 8));
++
++				mt7996_mcu_ps_transition(dev, i, ps);
+ 			}
+ 			break;
+ 		}

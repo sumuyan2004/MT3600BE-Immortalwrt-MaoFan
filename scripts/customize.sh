@@ -1,0 +1,114 @@
+#!/usr/bin/env bash
+# SPDX-License-Identifier: Apache-2.0
+# Inject MT7987A PPE/WED 3.1 + HQoS kernel patches, fixed mt76 (MT7990) patches,
+# multi-radio iwinfo patches, MT3600BE DTS fix, MaoFan theme/dashboard, custom
+# LuCI apps, and rootfs defaults into an ImmortalWrt tree before `make defconfig`.
+
+set -euo pipefail
+
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
+OPENWRT_DIR="${1:-$PWD}"
+ENABLE_MT76_PATCHES="${ENABLE_MT76_PATCHES:-true}"
+ENABLE_HQOS_PATCH="${ENABLE_HQOS_PATCH:-true}"
+MAOFAN_DIR="${MAOFAN_DIR:-}"
+
+echo "=== Customizing ImmortalWrt tree: ${OPENWRT_DIR} ==="
+echo "  REPO_DIR=${REPO_DIR}"
+echo "  ENABLE_MT76_PATCHES=${ENABLE_MT76_PATCHES}"
+echo "  ENABLE_HQOS_PATCH=${ENABLE_HQOS_PATCH}"
+echo "  MAOFAN_DIR=${MAOFAN_DIR:-<auto>}"
+
+# Verify target tree
+if [ ! -f "${OPENWRT_DIR}/rules.mk" ] || [ ! -d "${OPENWRT_DIR}/target/linux/mediatek" ]; then
+	echo "ERROR: ${OPENWRT_DIR} does not look like an OpenWrt/ImmortalWrt tree." >&2
+	exit 1
+fi
+
+# 1. Inject MT7987A PPE + WED 3.1 + optional HQoS kernel patches
+KVER="$(grep -E '^KERNEL_PATCHVER:=' "${OPENWRT_DIR}/target/linux/mediatek/Makefile" | head -n1 | cut -d= -f2 | tr -d '[:space:]')"
+echo "Detected mediatek KERNEL_PATCHVER=${KVER}"
+KERN_PATCH_DEST="${OPENWRT_DIR}/target/linux/mediatek/patches-${KVER}"
+if [ ! -d "${KERN_PATCH_DEST}" ]; then
+	echo "ERROR: Expected kernel patch directory ${KERN_PATCH_DEST} not found!" >&2
+	exit 1
+fi
+if [ "${KVER}" != "6.18" ]; then
+	echo "WARNING: Kernel patches were verified against Linux 6.18, current tree uses ${KVER}."
+fi
+
+echo "--- Installing MT7987A PPE & WED 3.1 kernel patches into ${KERN_PATCH_DEST} ---"
+for p in "${REPO_DIR}"/patches/kernel-6.18/*.patch; do
+	base="$(basename "$p")"
+	if [ "${base#990-}" != "${base}" ] && [ "${ENABLE_HQOS_PATCH}" != "true" ]; then
+		echo "  Skipping optional HQoS patch: ${base}"
+		continue
+	fi
+	cp -v "$p" "${KERN_PATCH_DEST}/${base}"
+	sed -i 's/\r$//' "${KERN_PATCH_DEST}/${base}"
+done
+
+# 2. Apply GL-MT3600BE DTS PCIe Wi-Fi hardware reset fix
+DTS_DIR="${OPENWRT_DIR}/target/linux/mediatek/dts"
+DTS_FILE="${DTS_DIR}/mt7987a-glinet-gl-mt3600be.dts"
+if [ -f "${DTS_FILE}" ] && ! grep -q 'wifi-reset-gpios' "${DTS_FILE}"; then
+	echo "--- Patching ${DTS_FILE} for MT7990 wifi-reset-gpios ---"
+	sed 's/\r$//' "${REPO_DIR}/patches/dts/001-mt7987a-gl-mt3600be-fix-wifi-reset-gpios.patch" \
+		| patch -d "${DTS_DIR}" -p1 --forward
+fi
+
+# 3. Inject fixed mt76 (MT7990 + WED 3.1 + Band-1 RRO + 5GHz STA + RSSI) patches
+if [ "${ENABLE_MT76_PATCHES}" = "true" ]; then
+	MT76_PATCH_DEST="${OPENWRT_DIR}/package/kernel/mt76/patches"
+	mkdir -p "${MT76_PATCH_DEST}"
+	echo "--- Installing mt76 driver patches into ${MT76_PATCH_DEST} ---"
+	for p in "${REPO_DIR}"/patches/mt76/*.patch; do
+		base="$(basename "$p")"
+		cp -v "$p" "${MT76_PATCH_DEST}/${base}"
+		sed -i 's/\r$//' "${MT76_PATCH_DEST}/${base}"
+	done
+fi
+
+# 4. Inject iwinfo multi-radio patches (fixes 2.4G/5G scan & band isolation on MT7990)
+IWINFO_PATCH_DEST="${OPENWRT_DIR}/package/network/utils/iwinfo/patches"
+mkdir -p "${IWINFO_PATCH_DEST}"
+echo "--- Installing iwinfo multi-radio patches into ${IWINFO_PATCH_DEST} ---"
+for p in "${REPO_DIR}"/patches/iwinfo/*.patch; do
+	base="$(basename "$p")"
+	cp -v "$p" "${IWINFO_PATCH_DEST}/${base}"
+	sed -i 's/\r$//' "${IWINFO_PATCH_DEST}/${base}"
+done
+
+# 5. Install custom LuCI packages + MaoFan theme & home network dashboard
+CUSTOM_PKG_DEST="${OPENWRT_DIR}/package/custom"
+rm -rf "${CUSTOM_PKG_DEST}"
+mkdir -p "${CUSTOM_PKG_DEST}"
+echo "--- Installing custom LuCI packages into ${CUSTOM_PKG_DEST} ---"
+cp -a "${REPO_DIR}"/packages/* "${CUSTOM_PKG_DEST}/"
+
+if [ -n "${MAOFAN_DIR}" ] && [ -d "${MAOFAN_DIR}/packages" ]; then
+	echo "--- Installing MaoFan packages from ${MAOFAN_DIR}/packages ---"
+	cp -a "${MAOFAN_DIR}"/packages/* "${CUSTOM_PKG_DEST}/"
+else
+	echo "--- Cloning huladabang/luci-theme-maofan into ${CUSTOM_PKG_DEST} ---"
+	MAOFAN_TMP="$(mktemp -d)"
+	git clone --depth=1 https://github.com/huladabang/luci-theme-maofan.git "${MAOFAN_TMP}"
+	cp -a "${MAOFAN_TMP}"/packages/* "${CUSTOM_PKG_DEST}/"
+	rm -rf "${MAOFAN_TMP}"
+fi
+
+# Normalize line endings & ensure executable bits on all scripts (critical when pushed from Windows)
+find "${CUSTOM_PKG_DEST}" -type f \( -name '*.sh' -o -name '*.js' -o -name '*.json' -o -name '*.po' -o -name 'Makefile' -o -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/*' -o -path '*/etc/config/*' -o -path '*/etc/uci-defaults/*' \) -exec sed -i 's/\r$//' {} +
+find "${CUSTOM_PKG_DEST}" -type f \( -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/rpcd/*' -o -path '*/usr/libexec/maofan-*' -o -path '*/etc/uci-defaults/*' \) -exec chmod 0755 {} +
+
+# 6. Install custom rootfs overlay files
+echo "--- Installing rootfs overlay files into ${OPENWRT_DIR}/files ---"
+rm -rf "${OPENWRT_DIR}/files"
+mkdir -p "${OPENWRT_DIR}/files"
+cp -a "${REPO_DIR}"/files/* "${OPENWRT_DIR}/files/"
+if [ "${ENABLE_MT76_PATCHES}" != "true" ]; then
+	rm -f "${OPENWRT_DIR}/files/etc/modules.d/99-mt7996e-wed"
+fi
+find "${OPENWRT_DIR}/files" -type f -exec sed -i 's/\r$//' {} +
+find "${OPENWRT_DIR}/files/etc/uci-defaults" -type f -exec chmod 0755 {} +
+
+echo "=== Customization complete! ==="
