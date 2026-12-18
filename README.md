@@ -4,11 +4,12 @@
 
 1. **完整 MT7987A 硬件加速（有线 PPE 修复 + 无线 WED 3.1 硬件卸载）**
 2. **修复增强版 `mt76` (`mt7996e` / MT7990) + `iwinfo` 多射频无线栈（修复 5 GHz 扫描/桥接问题）**
-3. **默认主题：`MaoFan`（`huladabang/luci-theme-maofan` 现代极简主题 + 家庭网络仪表盘）+ 完整内置简体中文**
-4. **GL-MT3600BE 散热风扇控制（自定义多点散热曲线 + 手动定速调速 + 实时 RPM/双传感器监控）**
-5. **GL-MT3600BE 物理按钮控制（侧面拨动开关 GPIO 3 + Reset 1–4 秒短按）**
-6. **MediaTek MT7987A 硬件 QoS（PPE + 32 队列 QDMA 硬件整形 HQoS，附带可选 SQM/CAKE）**
-7. **网络连接数统计（实时 Conntrack 终端排行与趋势图 + Collectd 历史曲线 + nlbwmon 流量统计）**
+3. **默认主题：`MaoFan`（`huladabang/luci-theme-maofan` 现代极简主题 + 家庭网络仪表盘）+ 完整内置简体中文 + `iStore` 应用商店**
+4. **Docker CE + DockerMan + Docker Compose + 磁盘管理 (`DiskMan`) + USB 3.0 外置存储与常用网络 `kmod-*` 内核模块**
+5. **GL-MT3600BE 散热风扇控制（自定义多点散热曲线 + 手动定速调速 + 实时 RPM/双传感器监控）**
+6. **GL-MT3600BE 物理按钮控制（侧面拨动开关 GPIO 3 + Reset 1–4 秒短按）**
+7. **MediaTek MT7987A 硬件 QoS（PPE + 32 队列 QDMA 硬件整形 HQoS，附带可选 SQM/CAKE）**
+8. **网络连接数统计（实时 Conntrack 终端排行与趋势图 + Collectd 历史曲线 + nlbwmon 流量统计）**
 
 ---
 
@@ -30,9 +31,10 @@
 - **DTS 硬件复位修复（`patches/dts/001-*`）**：将 `mt7987a-glinet-gl-mt3600be.dts` 的 `&pcie0` 改为 `wifi-reset-gpios = <&pio 38 GPIO_ACTIVE_LOW>; wifi-reset-msleep = <100>;`。
 - **首次启动无线优化（`files/etc/uci-defaults/zz-mt3600be-defaults`）**：默认国家码设为 `CN`（避免 `00` 通用地区限制 5 GHz 信道与功率）、5 GHz 开启 `tx_queue_data2_burst=4.0` 并应用 Issue #1220 MU-BF 规避项。
 
-### 3. 内置简体中文 & 默认主题 MaoFan（`huladabang/luci-theme-maofan`）
-- 在 `configs/mt3600be.config` 中启用 **`CONFIG_LUCI_LANG_zh_Hans=y`**（ImmortalWrt `master` 必须项，开启后系统及所有插件的 `-zh-cn` 语言包均会自动编入固件）。
-- 云编译自动拉取并编入 **`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`** 及 `nlbwmon`/`iwinfo`，并在 `zz-mt3600be-defaults` 中自动设为默认主题与默认中文界面、启用 `maofan-collector` 采集服务。
+### 3. 内置简体中文、默认主题 MaoFan、iStore 与 Docker 全家桶
+- 在 `configs/mt3600be.config` 中启用 **`CONFIG_LUCI_LANG_zh_Hans=y`**（系统及全部内置/自定义插件中文包自动编入）。
+- 云编译自动拉取并编入 **`luci-theme-maofan`、`luci-app-maofan`、`maofan-data`、`maofan-stun`** 及 **`linkease/istore`（`luci-app-store` 原生 APK 版）**，首启自动设为默认中文 + MaoFan 主题，并将软件源切为北大镜像（移除 404 的 `video` 源、提升 `uhttpd` 超时至 180s）。
+- 原生编入 **Docker CE (`dockerd` / `docker` / `docker-compose` / `luci-app-dockerman`)** 与完整内核 `cgroups` / `kmod-*`（`veth` / `ipt-nat` / `nf-ipvs` / `macvlan` / `btrfs` / `ext4` 等），同时预装 **`luci-app-diskman`**、USB 3.0 存储驱动（`ext4`/`btrfs`/`exfat`/`ntfs3`）及代理/组网常用 `kmod-*`（`tun`/`nft-tproxy`/`nft-socket`/`nft-compat` 等）。建议在 **Docker → 配置** 中将 Docker 根目录设至 USB 3.0 外接存储以保护内置闪存。
 
 ### 4. 散热风扇、物理按钮、硬件 QoS 与网络连接数统计
 - **散热风扇控制**（**系统 → 散热风扇控制**）：支持 PWM1 + GPIO 5 测速 RPM、CPU/Wi-Fi 双传感器、自定义多点散热曲线、迟滞、启转脉冲与手动滑块。
