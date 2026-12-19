@@ -103,6 +103,12 @@ else
 	rm -rf "${MAOFAN_TMP}"
 fi
 
+MAOFAN_SHARE="${CUSTOM_PKG_DEST}/maofan-data/root/usr/share/maofan"
+if [ -f "${MAOFAN_SHARE}/collector.uc" ] && [ -f "${MAOFAN_SHARE}/snapshot.uc" ]; then
+	echo "--- Patching MaoFan collector.uc & snapshot.uc for MT7987A WED 3.1 wireless-WAN rate accounting ---"
+	python3 "${REPO_DIR}/scripts/patch_maofan_wed_wan.py" "${MAOFAN_SHARE}"
+fi
+
 if [ -d "${OPENWRT_DIR}/package/feeds/istore/luci-app-store" ]; then
 	echo "--- iStore already installed via feeds/istore, skipping duplicate copy ---"
 elif [ -n "${ISTORE_DIR}" ] && [ -d "${ISTORE_DIR}/luci" ]; then
