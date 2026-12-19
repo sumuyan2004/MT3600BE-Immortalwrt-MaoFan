@@ -133,7 +133,7 @@ jobs:
               echo "ERROR: ${sym}=y missing after defconfig!"
               echo "--- Debug package/feeds/istore & package/custom ---"
               ls -la package/feeds/istore package/custom 2>&1 || true
-              grep -n "${sym#CONFIG_PACKAGE_}" tmp/.config-package.in 2>&1 | head -n 20 || true
+              grep -n -A 25 "config ${sym#CONFIG_}$" tmp/.config-package.in 2>&1 | head -n 30 || true
               find logs -name dump.txt -exec head -n 40 {} + 2>/dev/null || true
               exit 1
             fi
@@ -189,7 +189,7 @@ jobs:
             ### Built-in Highlights
             - **Full MT7987A Hardware Offload (`PPE` + `WED 3.1` Wi-Fi Hardware Acceleration)**:
               - Backported MT7987A WED 3.1 engine + `mt7996e wed_enable=1` (4096 TX tokens, firmware RED, WDMA debugfs, A-MSDU leak fixes)
-              - Fixed MT7987A dual-PPE flow table init, MIB cache enable, first-packet flow binding, and NETSYS v3 DSCP/ECN preservation
+              - Fixed MT7987A dual-PPE flow table init, MIB cache enable, first-packet flow binding, NETSYS v3 DSCP/ECN preservation, and PPE MIB accounting underflow/race (`nf_conntrack_acct=1` accurate per-device traffic under HW offload)
               - Fixed LuCI PPE flow counter debugfs path (`/sys/kernel/debug/ppe*/bind`) + live WED 3.1 status card
             - **Fixed `mt76` (`mt7996e` / MT7990) & `iwinfo` Multi-Radio Wi-Fi 7 Stack**:
               - Fixed `iwinfo` multi-radio (`radio0` 2.4 GHz vs `radio1` 5 GHz) interface resolution & scan `NL80211_ATTR_VIF_RADIO_MASK`
@@ -198,7 +198,7 @@ jobs:
             - **Default Theme, iStore & Built-in Simplified Chinese**:
               - Default theme: **MaoFan (`huladabang/luci-theme-maofan`)** + Home Network Dashboard (`luci-app-maofan`, `maofan-data`, `maofan-stun`)
               - Pre-installed **iStore App Store (`luci-app-store`, native APK)** + fast PKU ImmortalWrt mirror (404 `video` feed removed, `uhttpd` timeout raised)
-              - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`**
+              - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`** (with `data-root` reload-restart, `/mnt/*` boot mount guard + block hotplug auto-start, and `fw4` default/custom `br-*` bridge forwarding)
               - Full built-in Simplified Chinese (`CONFIG_LUCI_LANG_zh_Hans=y`) for system & all plugins
             - **GL-MT3600BE Cooling Fan Control** (`系统 -> 散热风扇控制`), **Physical Button Control** (`系统 -> 物理按钮控制`), **MT7987A Hardware QoS (`PPE + 32-Queue QDMA HQoS`)** (`网络 -> 硬件 QoS`), and **Real-Time & Historical Connection Count Statistics** (`状态 -> 网络连接数统计`).
 
