@@ -142,8 +142,14 @@ jobs:
       - name: Download source tarballs
         working-directory: /workdir/immortalwrt
         run: |
+          # Keep dl/go-mod-cache intact (contains valid <1KB .mod/.info/.ziphash metadata);
+          # only prune corrupted top-level tarballs, and self-heal if a cached go-mod-cache lost its .mod files.
+          if [ -d dl/go-mod-cache ] && [ -z "$(find dl/go-mod-cache -name '*.mod' -print -quit)" ]; then
+            echo "Detected incomplete dl/go-mod-cache, resetting..."
+            rm -rf dl/go-mod-cache
+          fi
           make download -j8
-          find dl -size -1024c -exec ls -l {} \; -exec rm -f {} \;
+          find dl -maxdepth 1 -type f -size -1024c -exec ls -l {} \; -exec rm -f {} \;
 
       - name: Verify kernel, mt76 & iwinfo patches apply cleanly (early fail check)
         working-directory: /workdir/immortalwrt
