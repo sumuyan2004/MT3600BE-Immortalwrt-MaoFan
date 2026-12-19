@@ -204,7 +204,7 @@ jobs:
             - **Default Theme, iStore & Built-in Simplified Chinese**:
               - Default theme: **MaoFan (`huladabang/luci-theme-maofan`)** + Home Network Dashboard (`luci-app-maofan`, `maofan-data`, `maofan-stun`)
               - Pre-installed **iStore App Store (`luci-app-store`, native APK)** + fast PKU ImmortalWrt mirror (404 `video` feed removed, `uhttpd` timeout raised)
-              - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`** (with `data-root` reload-restart, `/mnt/*` boot mount guard + block hotplug auto-start, and `fw4` default/custom `br-*` bridge forwarding)
+              - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`** (with `data-root` reload-restart, `/mnt/*` boot mount guard + block hotplug auto-start, `fw4` default/custom `br-*` bridge forwarding, and USB 3.0 VBUS boot-order + warm-reboot 5000M recovery)
               - Full built-in Simplified Chinese (`CONFIG_LUCI_LANG_zh_Hans=y`) for system & all plugins
             - **GL-MT3600BE Cooling Fan Control** (`系统 -> 散热风扇控制`), **Physical Button Control** (`系统 -> 物理按钮控制`), **MT7987A Hardware QoS (`PPE + 32-Queue QDMA HQoS`)** (`网络 -> 硬件 QoS`), and **Real-Time & Historical Connection Count Statistics** (`状态 -> 网络连接数统计`).
 
