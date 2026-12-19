@@ -105,6 +105,7 @@ uci commit luci_statistics 2>/dev/null || true
 [ -x /etc/init.d/mt3600be_fan ] && /etc/init.d/mt3600be_fan enable
 [ -x /etc/init.d/mt3600be_button ] && /etc/init.d/mt3600be_button enable
 [ -x /etc/init.d/mtk_hqos ] && /etc/init.d/mtk_hqos enable
+[ -x /etc/init.d/usb3_vbus_fix ] && /etc/init.d/usb3_vbus_fix enable
 [ -x /etc/init.d/irqbalance ] && {
 	uci set irqbalance.irqbalance.enabled='1'
 	uci commit irqbalance

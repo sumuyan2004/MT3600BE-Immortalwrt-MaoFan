@@ -1,0 +1,41 @@
+#!/bin/sh /etc/rc.common
+
+START=10
+
+usb3_fallback_detected() {
+	for d in /sys/bus/usb/devices/1-*; do
+		[ -f "$d/speed" ] && [ -f "$d/version" ] || continue
+		spd="$(cat "$d/speed" 2>/dev/null)"
+		ver="$(tr -d ' ' < "$d/version" 2>/dev/null)"
+		# USB 3.x devices report bcdUSB 2.10+ when fallen back to USB 2.0 (480M)
+		if [ "$spd" = "480" ]; then
+			case "$ver" in
+				2.1*|3.*) return 0 ;;
+			esac
+		fi
+	done
+	return 1
+}
+
+boot() {
+	[ -w /sys/bus/platform/drivers/xhci-mtk/unbind ] || return 0
+	usb3_fallback_detected || return 0
+
+	logger -t "usb3-vbus-fix" -p notice "USB 3.x device fell back to 480M on boot; power-cycling VBUS (11200000.usb)"
+	# Unmount any early hotplug-mounted /mnt/sd* partitions (before fstab/dockerd start)
+	for m in $(awk '$2 ~ /^\/mnt\/sd/ {print $2}' /proc/mounts | sort -r); do
+		umount "$m" 2>/dev/null || return 0
+	done
+
+	echo 11200000.usb > /sys/bus/platform/drivers/xhci-mtk/unbind
+	sleep 2
+	echo 11200000.usb > /sys/bus/platform/drivers/xhci-mtk/bind
+
+	# Wait up to 6s for USB 3.0 storage to finish enumerating before S11fstab runs
+	i=0
+	while [ $i -lt 6 ]; do
+		ls /dev/sd*1 >/dev/null 2>&1 && break
+		sleep 1
+		i=$((i + 1))
+	done
+}

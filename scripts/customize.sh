@@ -49,12 +49,17 @@ for p in "${REPO_DIR}"/patches/kernel-6.18/*.patch; do
 	sed -i 's/\r$//' "${KERN_PATCH_DEST}/${base}"
 done
 
-# 2. Apply GL-MT3600BE DTS PCIe Wi-Fi hardware reset fix
+# 2. Apply GL-MT3600BE DTS fixes (PCIe Wi-Fi hardware reset + USB 3.0 VBUS boot order)
 DTS_DIR="${OPENWRT_DIR}/target/linux/mediatek/dts"
 DTS_FILE="${DTS_DIR}/mt7987a-glinet-gl-mt3600be.dts"
 if [ -f "${DTS_FILE}" ] && ! grep -q 'wifi-reset-gpios' "${DTS_FILE}"; then
 	echo "--- Patching ${DTS_FILE} for MT7990 wifi-reset-gpios ---"
 	sed 's/\r$//' "${REPO_DIR}/patches/dts/001-mt7987a-gl-mt3600be-fix-wifi-reset-gpios.patch" \
+		| patch -d "${DTS_DIR}" -p1 --forward
+fi
+if [ -f "${DTS_FILE}" ] && grep -A6 'regulator-usb-vbus' "${DTS_FILE}" | grep -q 'regulator-boot-on'; then
+	echo "--- Patching ${DTS_FILE} to drop regulator-boot-on from usb_vbus ---"
+	sed 's/\r$//' "${REPO_DIR}/patches/dts/002-mt7987a-gl-mt3600be-fix-usb3-vbus-boot-on.patch" \
 		| patch -d "${DTS_DIR}" -p1 --forward
 fi
 

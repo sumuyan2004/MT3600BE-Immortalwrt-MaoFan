@@ -1,0 +1,24 @@
+From: GL-MT3600BE ImmortalWrt Maintainer <builder@localhost>
+Subject: [PATCH] mediatek: dts: gl-mt3600be: do not force usb_vbus on before xhci-mtk
+
+In GL-MT3600BE, USB 5V VBUS is controlled by GPIO 14 (regulator-usb-vbus).
+Marking it regulator-boot-on energizes USB devices during early kernel boot
+(~4.8s before the modular xhci-mtk driver and tphyu3port0 SuperSpeed PHY
+probe).  USB 3.x flash drives time out of Rx.Detect with no SuperSpeed host
+termination present, enter SS.Disabled, and lock onto USB 2.0 (480M).
+
+Drop regulator-boot-on so VBUS is only enabled when xhci-mtk probes with
+the SuperSpeed PHY active.
+---
+--- a/mt7987a-glinet-gl-mt3600be.dts
++++ b/mt7987a-glinet-gl-mt3600be.dts
+@@ -74,9 +74,8 @@
+ 	usb_vbus: regulator-usb-vbus {
+ 		compatible = "regulator-fixed";
+ 		enable-active-high;
+ 		gpios = <&pio 14 GPIO_ACTIVE_HIGH>;
+ 		regulator-name = "usb_vbus";
+-		regulator-boot-on;
+ 		regulator-min-microvolt = <5000000>;
+ 		regulator-max-microvolt = <5000000>;
+ 	};
