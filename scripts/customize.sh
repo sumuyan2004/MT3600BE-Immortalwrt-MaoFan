@@ -98,7 +98,9 @@ else
 	rm -rf "${MAOFAN_TMP}"
 fi
 
-if [ -n "${ISTORE_DIR}" ] && [ -d "${ISTORE_DIR}/luci" ]; then
+if [ -d "${OPENWRT_DIR}/package/feeds/istore/luci-app-store" ]; then
+	echo "--- iStore already installed via feeds/istore, skipping duplicate copy ---"
+elif [ -n "${ISTORE_DIR}" ] && [ -d "${ISTORE_DIR}/luci" ]; then
 	echo "--- Installing iStore packages from ${ISTORE_DIR}/luci ---"
 	cp -a "${ISTORE_DIR}"/luci/* "${CUSTOM_PKG_DEST}/"
 else
