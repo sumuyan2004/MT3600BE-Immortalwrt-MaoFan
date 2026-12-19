@@ -1,0 +1,1 @@
+iifname != "br-lan" iifname "br-*" accept comment "!docker: Allow input from custom docker bridges"

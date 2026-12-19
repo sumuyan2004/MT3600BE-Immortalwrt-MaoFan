@@ -1,0 +1,1 @@
+iifname != "br-lan" iifname "br-*" accept comment "!docker: Allow forward from custom docker bridges"

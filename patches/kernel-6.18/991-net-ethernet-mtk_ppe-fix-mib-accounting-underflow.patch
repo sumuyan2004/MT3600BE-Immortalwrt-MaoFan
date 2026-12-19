@@ -1,0 +1,231 @@
+From: GL-MT3600BE ImmortalWrt Maintainer <builder@localhost>
+Subject: [PATCH] net: ethernet: mtk_ppe: fix MIB accounting underflow and race
+
+When a hardware-offloaded PPE flow ages out, collides in its hash bucket,
+or is unbound and later re-committed via __mtk_ppe_check_skb(), the driver
+zeroes the slot's software MIB accumulator (acct->packets / acct->bytes) in
+__mtk_foe_entry_commit() or clears entry->hash to 0xffff without first
+flushing the slot's counters into entry->prev_packets / entry->prev_bytes.
+
+On the next FLOW_CLS_STATS poll, mtk_flow_offload_stats() computes
+(entry->packets - packets) and (entry->bytes - bytes), which underflows
+to a negative u64 value.  nf_flow_table_offload passes that value into
+nf_ct_acct_add(ct, dir, u32 packets, u32 bytes), silently truncating the
+negative delta to ~4.29 GiB (2^32 - N) per rebind event and corrupting
+conntrack/nlbwmon/dashboard per-device totals.
+
+In addition:
+- mtk_flow_entry_update() left entry->hash intact after detecting an aged
+  or mismatched slot while still adding acct to entry->prev_* on every
+  subsequent poll, repeatedly phantom-counting the stale slot totals.
+- mtk_ppe_mib_entry_read() accessed the shared MTK_PPE_MIB_SER_CR indirect
+  register without holding ppe_lock when called from mtk_ppe_debugfs.c.
+
+Fix all of these cleanly:
+1. Serialize exported mtk_ppe_mib_entry_read() with ppe_lock (using an
+   internal unlocked __mtk_ppe_mib_entry_read() for ppe_lock holders).
+2. Introduce mtk_flow_entry_flush_acct() and call it before clearing,
+   unbinding, ageing out, or re-committing a bound entry so its hardware
+   and cached MIB counts are transferred once to entry->prev_* and zeroed.
+3. Preserve L2 subflow counts when unbinding subflows in mtk_foe_entry_unbind()
+   and clear entry->hash = 0xffff on expiry in mtk_flow_entry_update().
+4. Guard delta subtraction in mtk_flow_offload_stats() against underflow
+   even across unexpected hardware/DMA resets.
+---
+ drivers/net/ethernet/mediatek/mtk_ppe.c         | 94 +++++++++++++++++++++----
+ drivers/net/ethernet/mediatek/mtk_ppe_offload.c |  8 ++-
+ 2 files changed, 87 insertions(+), 15 deletions(-)
+
+--- a/drivers/net/ethernet/mediatek/mtk_ppe.c
++++ b/drivers/net/ethernet/mediatek/mtk_ppe.c
+@@ -106,7 +106,8 @@ mtk_ppe_acct_data(struct mtk_ppe *ppe, u
+ 	return ppe->acct_table + index * sizeof(struct mtk_foe_accounting);
+ }
+ 
+-struct mtk_foe_accounting *mtk_ppe_mib_entry_read(struct mtk_ppe *ppe, u16 index)
++static struct mtk_foe_accounting *
++__mtk_ppe_mib_entry_read(struct mtk_ppe *ppe, u16 index)
+ {
+ 	u32 val, cnt_r0, cnt_r1, cnt_r2;
+ 	struct mtk_foe_accounting *acct;
+@@ -145,6 +146,17 @@ struct mtk_foe_accounting *mtk_ppe_mib_e
+ 	return acct;
+ }
+ 
++struct mtk_foe_accounting *mtk_ppe_mib_entry_read(struct mtk_ppe *ppe, u16 index)
++{
++	struct mtk_foe_accounting *acct;
++
++	spin_lock_bh(&ppe_lock);
++	acct = __mtk_ppe_mib_entry_read(ppe, index);
++	spin_unlock_bh(&ppe_lock);
++
++	return acct;
++}
++
+ static void mtk_ppe_cache_clear(struct mtk_ppe *ppe)
+ {
+ 	ppe_set(ppe, MTK_PPE_CACHE_CTL, MTK_PPE_CACHE_CTL_CLEAR);
+@@ -727,6 +739,36 @@ mtk_flow_entry_match(struct mtk_eth *eth
+ }
+ 
+ static void
++mtk_flow_entry_flush_acct(struct mtk_ppe *ppe, struct mtk_flow_entry *entry)
++{
++	struct mtk_foe_accounting *acct;
++	struct mtk_foe_entry foe = {};
++	struct mtk_foe_entry *hwe;
++	int len;
++
++	if (entry->hash == 0xffff)
++		return;
++
++	hwe = mtk_foe_get_entry(ppe, entry->hash);
++	len = mtk_flow_entry_match_len(ppe->eth, &entry->data);
++	memcpy(&foe, hwe, len);
++
++	if (mtk_flow_entry_match(ppe->eth, entry, &foe, len))
++		acct = __mtk_ppe_mib_entry_read(ppe, entry->hash);
++	else if (FIELD_GET(MTK_FOE_IB1_STATE, foe.ib1) != MTK_FOE_STATE_BIND)
++		acct = mtk_ppe_acct_data(ppe, entry->hash);
++	else
++		return;
++
++	if (acct) {
++		entry->prev_packets += acct->packets;
++		entry->prev_bytes += acct->bytes;
++		acct->packets = 0;
++		acct->bytes = 0;
++	}
++}
++
++static void
+ __mtk_foe_entry_unbind(struct mtk_ppe *ppe, struct mtk_flow_entry *entry)
+ {
+ 	struct mtk_foe_entry *hwe;
+@@ -739,6 +779,7 @@ __mtk_foe_entry_unbind(struct mtk_ppe *p
+ 	hwe->ib1 |= FIELD_PREP(MTK_FOE_IB1_STATE, MTK_FOE_STATE_INVALID);
+ 	dma_wmb();
+ 	mtk_ppe_cache_clear(ppe);
++	mtk_flow_entry_flush_acct(ppe, entry);
+ 	entry->hash = 0xffff;
+ }
+ 
+@@ -759,6 +800,8 @@ __mtk_foe_entry_clear(struct mtk_ppe *pp
+ 
+ 	if (set_state)
+ 		__mtk_foe_entry_unbind(ppe, entry);
++	else
++		mtk_flow_entry_flush_acct(ppe, entry);
+ 	entry->hash = 0xffff;
+ 
+ 	if (entry->type != MTK_FLOW_TYPE_L2_SUBFLOW)
+@@ -822,7 +865,10 @@ void mtk_foe_entry_unbind(struct mtk_ppe
+ 		if (match->fn && !mtk_foe_subflow_match(ppe, cur, rx, match))
+ 			continue;
+ 
+-		__mtk_foe_entry_clear(ppe, cur, true);
++		__mtk_foe_entry_unbind(ppe, cur);
++		entry->prev_packets += cur->prev_packets;
++		entry->prev_bytes += cur->prev_bytes;
++		__mtk_foe_entry_clear(ppe, cur, false);
+ 	}
+ 
+ out:
+@@ -849,38 +895,43 @@ mtk_flow_entry_update(struct mtk_ppe *pp
+ 	struct mtk_foe_entry foe = {};
+ 	struct mtk_foe_entry *hwe;
+ 	u16 hash = entry->hash;
+-	bool ret = false;
+ 	int len;
+ 
+-	if (hash == 0xffff)
++	if (hash == 0xffff) {
++		if (entry->type == MTK_FLOW_TYPE_L2_SUBFLOW) {
++			*packets += entry->prev_packets;
++			*bytes += entry->prev_bytes;
++		}
+ 		return false;
++	}
+ 
+ 	hwe = mtk_foe_get_entry(ppe, hash);
+ 	len = mtk_flow_entry_match_len(ppe->eth, &entry->data);
+ 	memcpy(&foe, hwe, len);
+ 
+ 	if (!mtk_flow_entry_match(ppe->eth, entry, &foe, len) ||
+ 	    FIELD_GET(MTK_FOE_IB1_STATE, foe.ib1) != MTK_FOE_STATE_BIND) {
+-		acct = mtk_ppe_acct_data(ppe, hash);
+-		if (acct) {
+-			entry->prev_packets += acct->packets;
+-			entry->prev_bytes += acct->bytes;
++		mtk_flow_entry_flush_acct(ppe, entry);
++		entry->hash = 0xffff;
++		if (entry->type == MTK_FLOW_TYPE_L4) {
++			*packets = entry->prev_packets;
++			*bytes = entry->prev_bytes;
++		} else {
++			*packets += entry->prev_packets;
++			*bytes += entry->prev_bytes;
+ 		}
+-
+-		goto out;
++		return false;
+ 	}
+ 
+ 	entry->data.ib1 = foe.ib1;
+-	acct = mtk_ppe_mib_entry_read(ppe, hash);
+-	ret = true;
++	acct = __mtk_ppe_mib_entry_read(ppe, hash);
+ 
+-out:
+ 	if (acct) {
+ 		*packets += acct->packets;
+ 		*bytes += acct->bytes;
+ 	}
+ 
+-	return ret;
++	return true;
+ }
+ 
+ static void
+@@ -967,7 +1018,7 @@ __mtk_foe_entry_commit(struct mtk_ppe *p
+ 
+ 	dma_wmb();
+ 
+-	acct = mtk_ppe_mib_entry_read(ppe, hash);
++	acct = __mtk_ppe_mib_entry_read(ppe, hash);
+ 	if (acct) {
+ 		acct->packets = 0;
+ 		acct->bytes = 0;
+@@ -1125,10 +1176,12 @@ void __mtk_ppe_check_skb(struct mtk_ppe
+ 
+ 		found = true;
+ 		if (!mtk_foe_entry_set_prio(ppe, entry, &entry->data, dscp)) {
++			mtk_flow_entry_flush_acct(ppe, entry);
+ 			entry->hash = 0xffff;
+ 			continue;
+ 		}
+ 
++		mtk_flow_entry_flush_acct(ppe, entry);
+ 		entry->rx_wed_index = rx_wed_index;
+ 		entry->rx_wcid = rx_wcid;
+ 		entry->hash = hash;
+--- a/drivers/net/ethernet/mediatek/mtk_ppe_offload.c
++++ b/drivers/net/ethernet/mediatek/mtk_ppe_offload.c
+@@ -636,8 +636,14 @@ mtk_flow_offload_stats(struct mtk_eth *e
+ 	packets = entry->packets;
+ 	bytes = entry->bytes;
+ 	mtk_foe_entry_get_stats(eth->ppe[entry->ppe_index], entry, &idle);
+-	f->stats.pkts += entry->packets - packets;
+-	f->stats.bytes += entry->bytes - bytes;
++	if (entry->packets >= packets)
++		f->stats.pkts += entry->packets - packets;
++	else
++		entry->packets = packets;
++	if (entry->bytes >= bytes)
++		f->stats.bytes += entry->bytes - bytes;
++	else
++		entry->bytes = bytes;
+ 	f->stats.lastused = jiffies - idle * HZ;
+ 
+ 	return 0;

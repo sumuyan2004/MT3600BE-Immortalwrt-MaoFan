@@ -1,0 +1,1 @@
+oifname != "br-lan" oifname "br-*" accept comment "!docker: Allow lan to custom docker bridges"

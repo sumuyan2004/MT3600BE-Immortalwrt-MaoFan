@@ -1,0 +1,17 @@
+#!/bin/sh
+
+[ "$ACTION" = "add" ] || exit 0
+[ -x /etc/init.d/dockerd ] || exit 0
+/etc/init.d/dockerd enabled || exit 0
+/etc/init.d/dockerd running && exit 0
+
+data_root="$(uci -q get dockerd.globals.data_root)"
+case "${data_root}" in
+	/mnt/*)
+		mnt_dir="/mnt/$(echo "${data_root#/mnt/}" | cut -d/ -f1)"
+		if grep -q " ${mnt_dir} " /proc/mounts; then
+			logger -t "dockerd-hotplug" -p notice "Mountpoint ${mnt_dir} became available, starting dockerd"
+			/etc/init.d/dockerd start >/dev/null 2>&1 &
+		fi
+		;;
+esac

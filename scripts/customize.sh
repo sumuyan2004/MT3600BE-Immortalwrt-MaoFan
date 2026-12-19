@@ -124,6 +124,6 @@ if [ "${ENABLE_MT76_PATCHES}" != "true" ]; then
 	rm -f "${OPENWRT_DIR}/files/etc/modules.d/99-mt7996e-wed"
 fi
 find "${OPENWRT_DIR}/files" -type f -exec sed -i 's/\r$//' {} +
-find "${OPENWRT_DIR}/files/etc/uci-defaults" -type f -exec chmod 0755 {} +
+find "${OPENWRT_DIR}/files" -type f \( -path '*/etc/uci-defaults/*' -o -path '*/etc/init.d/*' -o -path '*/etc/hotplug.d/*' \) -exec chmod 0755 {} +
 
 echo "=== Customization complete! ==="
