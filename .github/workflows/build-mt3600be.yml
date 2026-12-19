@@ -97,8 +97,11 @@ jobs:
       - name: Update & install feeds
         working-directory: /workdir/immortalwrt
         run: |
+          grep -q '^src-link istore ' feeds.conf.default || echo "src-link istore ${ISTORE_DIR}" >> feeds.conf.default
           ./scripts/feeds update -a
           ./scripts/feeds install -a
+          ./scripts/feeds install -d y -p istore luci-app-store luci-lib-taskd luci-lib-xterm taskd
+          ls -la package/feeds/istore/
 
       - name: Inject MT3600BE patches, MaoFan theme, custom LuCI apps & defaults
         env:
@@ -118,13 +121,23 @@ jobs:
           make defconfig
           echo "=== Verifying selected MT3600BE target, Chinese i18n, MaoFan, iStore, Docker & custom packages ==="
           grep -E 'CONFIG_TARGET_mediatek_filogic_DEVICE_glinet_gl-mt3600be=|CONFIG_LUCI_LANG_zh_Hans=|luci-i18n-base-zh-cn=|luci-theme-maofan=|luci-app-maofan=|luci-app-store=|luci-app-dockerman=|CONFIG_PACKAGE_dockerd=|luci-app-diskman=|luci-app-mt3600be|luci-app-mtk-hqos=|luci-app-conntrack-stats=|kmod-mt7990' .config || true
-          grep -q '^CONFIG_LUCI_LANG_zh_Hans=y$' .config || { echo "ERROR: CONFIG_LUCI_LANG_zh_Hans=y missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_luci-i18n-base-zh-cn=y$' .config || { echo "ERROR: luci-i18n-base-zh-cn missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_luci-theme-maofan=y$' .config || { echo "ERROR: luci-theme-maofan missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_luci-app-maofan=y$' .config || { echo "ERROR: luci-app-maofan missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_luci-app-store=y$' .config || { echo "ERROR: luci-app-store missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_luci-app-dockerman=y$' .config || { echo "ERROR: luci-app-dockerman missing after defconfig!"; exit 1; }
-          grep -q '^CONFIG_PACKAGE_dockerd=y$' .config || { echo "ERROR: dockerd missing after defconfig!"; exit 1; }
+          for sym in \
+            CONFIG_LUCI_LANG_zh_Hans \
+            CONFIG_PACKAGE_luci-i18n-base-zh-cn \
+            CONFIG_PACKAGE_luci-theme-maofan \
+            CONFIG_PACKAGE_luci-app-maofan \
+            CONFIG_PACKAGE_luci-app-store \
+            CONFIG_PACKAGE_luci-app-dockerman \
+            CONFIG_PACKAGE_dockerd; do
+            if ! grep -q "^${sym}=y$" .config; then
+              echo "ERROR: ${sym}=y missing after defconfig!"
+              echo "--- Debug package/feeds/istore & package/custom ---"
+              ls -la package/feeds/istore package/custom 2>&1 || true
+              grep -n "${sym#CONFIG_PACKAGE_}" tmp/.config-package.in 2>&1 | head -n 20 || true
+              find logs -name dump.txt -exec head -n 40 {} + 2>/dev/null || true
+              exit 1
+            fi
+          done
 
       - name: Download source tarballs
         working-directory: /workdir/immortalwrt
