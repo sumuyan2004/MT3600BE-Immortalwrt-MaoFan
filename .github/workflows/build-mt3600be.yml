@@ -90,7 +90,7 @@ jobs:
           path: |
             /workdir/immortalwrt/dl
             /workdir/immortalwrt/.ccache
-          key: immortalwrt-mt3600be-${{ inputs.immortalwrt_branch }}-${{ hashFiles('configs/mt3600be.config', 'patches/**', 'scripts/customize.sh') }}
+          key: immortalwrt-mt3600be-${{ inputs.immortalwrt_branch }}-${{ hashFiles('configs/mt3600be.config', 'patches/**', 'scripts/**') }}
           restore-keys: |
             immortalwrt-mt3600be-${{ inputs.immortalwrt_branch }}-
 
@@ -202,7 +202,7 @@ jobs:
               - Fixed MT7990 Band 1 (5 GHz) RRO ring init, MAC TX-free path, packed DMA ring control fields, and 5 GHz 3-RX chain RSSI reporting
               - Fixed MT7990 5 GHz STA wireless bridging (VHT beamformee STS=2), proper PCIe `wifi-reset-gpios`, default `country=CN`, non-MLO/TWT PS sync fix (Issue #1196), and 5 GHz MU-BF stall workaround (Issue #1220)
             - **Default Theme, iStore & Built-in Simplified Chinese**:
-              - Default theme: **MaoFan (`huladabang/luci-theme-maofan`)** + Home Network Dashboard (`luci-app-maofan`, `maofan-data`, `maofan-stun`)
+              - Default theme: **MaoFan (`huladabang/luci-theme-maofan`)** + Home Network Dashboard (`luci-app-maofan`, `maofan-data`, `maofan-stun`, patched for accurate WED 3.1 wireless-WAN real-time rates & totals)
               - Pre-installed **iStore App Store (`luci-app-store`, native APK)** + fast PKU ImmortalWrt mirror (404 `video` feed removed, `uhttpd` timeout raised)
               - Pre-installed **Docker CE + DockerMan + Docker Compose + DiskMan + USB 3.0 storage (`ext4`/`btrfs`/`exfat`/`ntfs3`) + common proxy/container `kmod-*`** (with `data-root` reload-restart, `/mnt/*` boot mount guard + block hotplug auto-start, `fw4` default/custom `br-*` bridge forwarding, and USB 3.0 VBUS boot-order + warm-reboot 5000M recovery)
               - Full built-in Simplified Chinese (`CONFIG_LUCI_LANG_zh_Hans=y`) for system & all plugins
