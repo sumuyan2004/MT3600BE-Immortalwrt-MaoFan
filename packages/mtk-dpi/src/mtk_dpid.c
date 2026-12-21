@@ -1266,8 +1266,8 @@ static bool is_generic_transport_proto(uint16_t pid)
 		pid == NDPI_PROTOCOL_HTTP2);
 }
 
-static int nfq_callback(struct nfq_q_handle *qh, struct nfgenmsg *nfmsg,
-			struct nfq_data *nfa, void *data)
+static int dpi_nfq_cb(struct nfq_q_handle *qh, struct nfgenmsg *nfmsg,
+		      struct nfq_data *nfa, void *data)
 {
 	struct nfqnl_msg_packet_hdr *ph = nfq_get_msg_packet_hdr(nfa);
 	if (!ph) return 0;
@@ -1944,7 +1944,7 @@ int main(int argc, char **argv)
 	if (nfq_bind_pf(h, AF_INET6) < 0)
 		syslog(LOG_WARNING, "nfq_bind_pf(AF_INET6) failed");
 
-	struct nfq_q_handle *qh = nfq_create_queue(h, (uint16_t)g_cfg.queue_num, &nfq_callback, NULL);
+	struct nfq_q_handle *qh = nfq_create_queue(h, (uint16_t)g_cfg.queue_num, &dpi_nfq_cb, NULL);
 	if (!qh) {
 		syslog(LOG_ERR, "nfq_create_queue(%d) failed", g_cfg.queue_num);
 		nfq_close(h);
