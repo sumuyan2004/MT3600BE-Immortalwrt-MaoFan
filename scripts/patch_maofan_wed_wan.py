@@ -28,12 +28,16 @@ COLLECTOR_PATCHES = [
         """let lan_self_ips = {};
 let ct_wan_last_sample = null;
 
+function is_wireless_dev(dev) {
+\treturn !!(dev && (fs.access('/sys/class/net/' + dev + '/phy80211') || fs.access('/sys/class/net/' + dev + '/wireless')));
+}
+
 function is_wed_wireless_wan(cur_devs) {
 \tlet wed = trim(fs.readfile('/sys/module/mt7996e/parameters/wed_enable') ?? '');
 \tif (wed != 'Y' && wed != '1')
 \t\treturn false;
 \tfor (let item in (cur_devs ?? [])) {
-\t\tif (item?.dev && (fs.access('/sys/class/net/' + item.dev + '/phy80211') || fs.access('/sys/class/net/' + item.dev + '/wireless')))
+\t\tif (is_wireless_dev(item?.dev))
 \t\t\treturn true;
 \t}
 \treturn false;
@@ -133,40 +137,7 @@ function is_wed_wireless_wan(cur_devs) {
         "merge WED wireless-WAN conntrack rates into WAN dashboard & history",
         """\tif (length(cur_devs) && mono != null) {
 \t\tlet res = sample_wan_counters(prev_wan_counters, cur_devs, mono, interval);
-\t\tprev_wan_counters = res.next_prev;
-
-\t\tlet next_rates = {};
-\t\tfor (let w in wan_info.wans) {
-\t\t\tif (w.up && w.device && res.per_dev[w.device]) {
-\t\t\t\tlet r = res.per_dev[w.device];
-\t\t\t\tnext_rates[w.name] = { time: now, rx: r.rx, tx: r.tx };
-\t\t\t}
-\t\t}
-\t\twan_rates = next_rates;
-
-\t\tif (res.has_sample) {
-\t\t\twan_latest = { time: now, rx: res.total_rx_rate, tx: res.total_tx_rate };
-\t\t\tpush(wan_samples, [now, res.total_rx_rate, res.total_tx_rate]);
-
-\t\t\t// Accumulate whole-home WAN hourly & daily totals
-\t\t\tlet lt_now = localtime(now);
-\t\t\tlet cur_day = sprintf('%04d-%02d-%02d', lt_now.year, lt_now.mon, lt_now.mday);
-\t\t\tif (wan_hourly_day != cur_day) {
-\t\t\t\twan_hourly_day = cur_day;
-\t\t\t\twan_hourly = empty_hourly();
-\t\t\t}
-\t\t\tlet hr = lt_now.hour ?? 0;
-\t\t\tif (hr >= 0 && hr < 24 && (res.total_drx > 0 || res.total_dtx > 0)) {
-\t\t\t\twan_hourly[hr][0] += res.total_drx;
-\t\t\t\twan_hourly[hr][1] += res.total_dtx;
-\t\t\t\tlet wd = wan_days[cur_day] ?? [0, 0];
-\t\t\t\twd[0] += res.total_drx;
-\t\t\t\twd[1] += res.total_dtx;
-\t\t\t\twan_days[cur_day] = wd;
-\t\t\t\tdaily_dirty = true;
-\t\t\t}
-\t\t}
-\t}""",
+\t\tprev_wan_counters = res.next_prev;""",
         """\tlet wan_self_ips = {};
 \tfor (let w in wan_info.wans) {
 \t\tif (w.up && w.ip) wan_self_ips[w.ip] = true;
@@ -190,59 +161,32 @@ function is_wed_wireless_wan(cur_devs) {
 \tif (length(cur_devs) && mono != null) {
 \t\tlet res = sample_wan_counters(prev_wan_counters, cur_devs, mono, interval);
 \t\tprev_wan_counters = res.next_prev;
-
-\t\tlet eff_rx_rate = res.total_rx_rate;
-\t\tlet eff_tx_rate = res.total_tx_rate;
-\t\tlet eff_drx = res.total_drx;
-\t\tlet eff_dtx = res.total_dtx;
 \t\tif (wed_wifi_wan && ct_wan_last_sample && (mono - ct_wan_last_sample.mono) <= (interval * 2 + 2)) {
-\t\t\tif (ct_wan_last_sample.rx_rate > eff_rx_rate) eff_rx_rate = ct_wan_last_sample.rx_rate;
-\t\t\tif (ct_wan_last_sample.tx_rate > eff_tx_rate) eff_tx_rate = ct_wan_last_sample.tx_rate;
+\t\t\tif (ct_wan_last_sample.rx_rate > (res.total_rx_rate ?? 0)) res.total_rx_rate = ct_wan_last_sample.rx_rate;
+\t\t\tif (ct_wan_last_sample.tx_rate > (res.total_tx_rate ?? 0)) res.total_tx_rate = ct_wan_last_sample.tx_rate;
 \t\t\tif (ct_polled_this_tick) {
-\t\t\t\tif (ct_wan_last_sample.drx > eff_drx) eff_drx = ct_wan_last_sample.drx;
-\t\t\t\tif (ct_wan_last_sample.dtx > eff_dtx) eff_dtx = ct_wan_last_sample.dtx;
+\t\t\t\tif (ct_wan_last_sample.drx > (res.total_drx ?? 0)) res.total_drx = ct_wan_last_sample.drx;
+\t\t\t\tif (ct_wan_last_sample.dtx > (res.total_dtx ?? 0)) res.total_dtx = ct_wan_last_sample.dtx;
 \t\t\t}
-\t\t}
-
-\t\tlet next_rates = {};
-\t\tfor (let w in wan_info.wans) {
-\t\t\tif (w.up && w.device && res.per_dev[w.device]) {
-\t\t\t\tlet r = res.per_dev[w.device];
-\t\t\t\tlet wrx = (wed_wifi_wan && primary && w.name == primary.name && eff_rx_rate > r.rx) ? eff_rx_rate : r.rx;
-\t\t\t\tlet wtx = (wed_wifi_wan && primary && w.name == primary.name && eff_tx_rate > r.tx) ? eff_tx_rate : r.tx;
-\t\t\t\tnext_rates[w.name] = { time: now, rx: wrx, tx: wtx };
+\t\t\tlet pdev = (is_wireless_dev(primary?.device) && res.per_dev?.[primary.device]) ? primary.device : null;
+\t\t\tif (!pdev) {
+\t\t\t\tfor (let item in cur_devs) {
+\t\t\t\t\tif (is_wireless_dev(item?.dev) && res.per_dev?.[item.dev]) {
+\t\t\t\t\t\tpdev = item.dev;
+\t\t\t\t\t\tbreak;
+\t\t\t\t\t}
+\t\t\t\t}
 \t\t\t}
-\t\t}
-\t\twan_rates = next_rates;
-
-\t\tif (res.has_sample) {
-\t\t\twan_latest = { time: now, rx: eff_rx_rate, tx: eff_tx_rate };
-\t\t\tpush(wan_samples, [now, eff_rx_rate, eff_tx_rate]);
-
-\t\t\t// Accumulate whole-home WAN hourly & daily totals
-\t\t\tlet lt_now = localtime(now);
-\t\t\tlet cur_day = sprintf('%04d-%02d-%02d', lt_now.year, lt_now.mon, lt_now.mday);
-\t\t\tif (wan_hourly_day != cur_day) {
-\t\t\t\twan_hourly_day = cur_day;
-\t\t\t\twan_hourly = empty_hourly();
+\t\t\tif (pdev) {
+\t\t\t\tif (res.total_rx_rate > (res.per_dev[pdev].rx ?? 0)) res.per_dev[pdev].rx = res.total_rx_rate;
+\t\t\t\tif (res.total_tx_rate > (res.per_dev[pdev].tx ?? 0)) res.per_dev[pdev].tx = res.total_tx_rate;
 \t\t\t}
-\t\t\tlet hr = lt_now.hour ?? 0;
-\t\t\tif (hr >= 0 && hr < 24 && (eff_drx > 0 || eff_dtx > 0)) {
-\t\t\t\twan_hourly[hr][0] += eff_drx;
-\t\t\t\twan_hourly[hr][1] += eff_dtx;
-\t\t\t\tlet wd = wan_days[cur_day] ?? [0, 0];
-\t\t\t\twd[0] += eff_drx;
-\t\t\t\twd[1] += eff_dtx;
-\t\t\t\twan_days[cur_day] = wd;
-\t\t\t\tdaily_dirty = true;
-\t\t\t}
-\t\t}
-\t}""",
+\t\t}""",
     ),
     (
         "avoid duplicate conntrack poll in same tick",
         "\tif (mono != null) {\n\t\tlet ct_cnt = read_num('/proc/sys/net/netfilter/nf_conntrack_count') ?? 0;",
-        "\tif (mono != null && !ct_polled_this_tick) {\n\t\tlet ct_cnt = read_num('/proc/sys/net/netfilter/nf_conntrack_count') ?? 0;",
+        "\tif (mono != null && !ct_polled_this_tick && !wed_wifi_wan) {\n\t\tlet ct_cnt = read_num('/proc/sys/net/netfilter/nf_conntrack_count') ?? 0;",
     ),
 ]
 
@@ -255,10 +199,18 @@ SNAPSHOT_PATCHES = [
 let wed_val = trim(fs.readfile('/sys/module/mt7996e/parameters/wed_enable') ?? '');
 let wed_wifi_wan = false;
 if (wed_val == 'Y' || wed_val == '1') {
-\tfor (let w in wan_info.wans) {
-\t\tif (w.up && w.device && (fs.access('/sys/class/net/' + w.device + '/phy80211') || fs.access('/sys/class/net/' + w.device + '/wireless'))) {
+\tfor (let item in (ctr_res?.list ?? [])) {
+\t\tif (item?.dev && (fs.access('/sys/class/net/' + item.dev + '/phy80211') || fs.access('/sys/class/net/' + item.dev + '/wireless'))) {
 \t\t\twed_wifi_wan = true;
 \t\t\tbreak;
+\t\t}
+\t}
+\tif (!wed_wifi_wan) {
+\t\tfor (let w in (wan_info?.wans ?? [])) {
+\t\t\tif (w.up && w.device && (fs.access('/sys/class/net/' + w.device + '/phy80211') || fs.access('/sys/class/net/' + w.device + '/wireless'))) {
+\t\t\t\twed_wifi_wan = true;
+\t\t\t\tbreak;
+\t\t\t}
 \t\t}
 \t}
 }""",
