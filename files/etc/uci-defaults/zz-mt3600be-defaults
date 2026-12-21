@@ -23,11 +23,12 @@ uci -q set uhttpd.main.script_timeout='180'
 uci -q set uhttpd.main.network_timeout='60'
 uci commit uhttpd 2>/dev/null || true
 
-# Use fast PKU ImmortalWrt mirror and comment out non-existent snapshots video feed (HTTP 404)
+# Use fast PKU ImmortalWrt mirror and comment out non-existent snapshots video & local istore feeds (HTTP 404)
 if [ -f /etc/apk/repositories.d/distfeeds.list ]; then
 	sed -i \
 		-e 's|https://downloads\.immortalwrt\.org/|https://mirrors.pku.edu.cn/immortalwrt/|g' \
 		-e 's|^\(https://.*/video/packages\.adb\)$|# \1|' \
+		-e 's|^\(https://.*/istore/packages\.adb\)$|# \1|' \
 		/etc/apk/repositories.d/distfeeds.list
 fi
 
