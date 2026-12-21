@@ -1,0 +1,17 @@
+{
+	"luci-app-mtk-dpi": {
+		"description": "Grant UCI and ubus access to MediaTek DPI Application Control",
+		"read": {
+			"uci": [ "mtk_dpi", "mtk_hqos", "firewall" ],
+			"ubus": {
+				"luci.mtk_dpi": [ "status", "stats", "catalog", "clients", "get_custom_protos" ]
+			}
+		},
+		"write": {
+			"uci": [ "mtk_dpi" ],
+			"ubus": {
+				"luci.mtk_dpi": [ "reset_stats", "reload", "set_custom_protos" ]
+			}
+		}
+	}
+}

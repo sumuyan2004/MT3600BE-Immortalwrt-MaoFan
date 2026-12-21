@@ -45,6 +45,16 @@ case "$1" in
 				nft_active=0
 				nft list table inet mtk_hqos >/dev/null 2>&1 && nft_active=1
 
+				dpi_running=0
+				pidof mtk-dpid >/dev/null 2>&1 && dpi_running=1
+				dpi_hqos=0
+				[ "$(uci -q get mtk_dpi.main.enabled)" = "1" ] && [ "$(uci -q get mtk_dpi.main.hqos_enable)" != "0" ] && dpi_hqos=1
+				dpi_linked=0
+				[ "$dpi_running" = "1" ] && [ "$dpi_hqos" = "1" ] && [ "$nft_active" = "1" ] && dpi_linked=1
+				dpi_delay=0
+				[ -r /var/run/mtk_dpi.delay ] && dpi_delay=$(cat /var/run/mtk_dpi.delay 2>/dev/null)
+				case "$dpi_delay" in ''|*[!0-9]*) dpi_delay=0 ;; esac
+
 				json_init
 				json_add_int kernel_support "$kernel_support"
 				json_add_int hw_enabled "$hw_enabled"
@@ -54,6 +64,9 @@ case "$1" in
 				json_add_int wed_enabled "$wed_enabled"
 				json_add_int wed_active "$wed_active"
 				json_add_int nft_active "$nft_active"
+				json_add_int dpi_running "$dpi_running"
+				json_add_int dpi_linked "$dpi_linked"
+				json_add_int dpi_delay_packets "$dpi_delay"
 
 				json_add_array queues
 				if [ -r "$HQOS_DIR/queues" ]; then

@@ -1,0 +1,6 @@
+# User Custom DPI Applications (nDPI 5.0 syntax)
+# Examples:
+#   host:"example.com",host:"cdn.example.com"@MyApp,cat=26
+#   tcp:12345,udp:12345@MyGame,cat=8
+# Category IDs:
+#   8=Game, 10=VoIP, 26=Video, 9=Chat, 5=Web, 27=Shopping, 7=Download, 25=Music, 2=VPN

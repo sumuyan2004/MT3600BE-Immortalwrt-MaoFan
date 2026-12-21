@@ -36,6 +36,15 @@ msgstr "PPE 硬件已卸载流数"
 msgid "nftables Classification"
 msgstr "nftables 分类表"
 
+msgid "DPI App Linkage (nDPI 5.0)"
+msgstr "DPI 应用识别联动 (nDPI 5.0)"
+
+msgid "Linked (Delay %d pkts)"
+msgstr "已联动 (延迟 %d 包卸载)"
+
+msgid "DPI Running (HQoS Off)"
+msgstr "DPI 运行中（未联动）"
+
 msgid "Not Detected"
 msgstr "未检测到内核支持"
 

@@ -65,12 +65,14 @@ return view.extend({
 		var cWed = makeCard(_('Wi-Fi WED 3.1 Offload'));
 		var cFlows = makeCard(_('PPE Hardware-Bound Flows'));
 		var cNft = makeCard(_('nftables Classification'));
+		var cDpi = makeCard(_('DPI App Linkage (nDPI 5.0)'));
 
 		kpiGrid.appendChild(cKernel.card);
 		kpiGrid.appendChild(cFw.card);
 		kpiGrid.appendChild(cWed.card);
 		kpiGrid.appendChild(cFlows.card);
 		kpiGrid.appendChild(cNft.card);
+		kpiGrid.appendChild(cDpi.card);
 
 		var offloadWarn = E('div', {
 			'class': 'alert-message warning',
@@ -134,6 +136,17 @@ return view.extend({
 
 			cFlows.valEl.textContent = String(s.ppe_bound_flows || 0);
 			cNft.valEl.textContent = s.nft_active ? _('Loaded (prio -5)') : _('Inactive');
+
+			if (s.dpi_linked) {
+				cDpi.valEl.textContent = _('Linked (Delay %d pkts)').format(s.dpi_delay_packets || 25);
+				cDpi.valEl.style.color = '#16a34a';
+			} else if (s.dpi_running) {
+				cDpi.valEl.textContent = _('DPI Running (HQoS Off)');
+				cDpi.valEl.style.color = '#d97706';
+			} else {
+				cDpi.valEl.textContent = _('Disabled');
+				cDpi.valEl.style.color = '#64748b';
+			}
 
 			while (qTableBody.firstChild)
 				qTableBody.removeChild(qTableBody.firstChild);

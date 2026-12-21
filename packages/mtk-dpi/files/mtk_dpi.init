@@ -1,0 +1,134 @@
+#!/bin/sh /etc/rc.common
+# SPDX-License-Identifier: Apache-2.0
+# MediaTek MT7987A PPE/WED-Compatible nDPI 5.0 Service
+
+START=93
+STOP=16
+USE_PROCD=1
+
+PROG="/usr/sbin/mtk-dpid"
+NFT_TABLE="mtk_dpi"
+DELAY_FILE="/var/run/mtk_dpi.delay"
+NFT_FILE="/var/run/mtk_dpi.nft"
+
+clean_nft() {
+	nft delete table inet "$NFT_TABLE" 2>/dev/null || true
+}
+
+apply_nft() {
+	local delay_pkts="$1"
+	local qnum="$2"
+
+	clean_nft
+	cat << EOF > "$NFT_FILE"
+table inet ${NFT_TABLE} {
+	chain inspect {
+		type filter hook forward priority -10; policy accept;
+		ct mark & 0x20000000 != 0 meta l4proto tcp counter reject with tcp reset
+		ct mark & 0x20000000 != 0 counter drop
+		ct mark & 0x10000000 != 0 return
+		ct packets > ${delay_pkts} return
+		meta l4proto != { tcp, udp } return
+		queue num ${qnum} bypass
+		meta mark & 0x10000000 != 0 ct mark set meta mark
+		meta mark & 0x10000000 != 0 meta mark set meta mark & 0xcff00000
+		ct mark & 0x20000000 != 0 meta l4proto tcp counter reject with tcp reset
+		ct mark & 0x20000000 != 0 counter drop
+	}
+}
+EOF
+	nft -f "$NFT_FILE"
+}
+
+sync_fw4_delay() {
+	local want="$1"
+	local cur=""
+	[ -f "$DELAY_FILE" ] && cur="$(cat "$DELAY_FILE" 2>/dev/null)"
+
+	if [ -n "$want" ]; then
+		if [ "$cur" != "$want" ]; then
+			printf '%s\n' "$want" > "$DELAY_FILE"
+			/etc/init.d/firewall reload >/dev/null 2>&1 || true
+		fi
+	else
+		if [ -f "$DELAY_FILE" ]; then
+			rm -f "$DELAY_FILE"
+			/etc/init.d/firewall reload >/dev/null 2>&1 || true
+		fi
+	fi
+}
+
+start_service() {
+	local enabled delay_pkts max_inspect qnum
+	config_load mtk_dpi
+	config_get_bool enabled main enabled 1
+	config_get delay_pkts main delay_packets 25
+	config_get max_inspect main max_inspect_packets 20
+	config_get qnum main queue_num 100
+
+	case "$delay_pkts" in ''|*[!0-9]*) delay_pkts=25 ;; esac
+	[ "$delay_pkts" -lt 8 ] && delay_pkts=8
+	[ "$delay_pkts" -gt 120 ] && delay_pkts=120
+
+	case "$max_inspect" in ''|*[!0-9]*) max_inspect=20 ;; esac
+	[ "$max_inspect" -lt 5 ] && max_inspect=5
+	[ "$max_inspect" -gt "$delay_pkts" ] && max_inspect="$delay_pkts"
+
+	case "$qnum" in ''|*[!0-9]*) qnum=100 ;; esac
+
+	if [ "$enabled" != "1" ]; then
+		clean_nft
+		sync_fw4_delay ""
+		return 0
+	fi
+
+	if ! apply_nft "$delay_pkts" "$qnum"; then
+		logger -t mtk_dpi "Failed to load nftables table inet $NFT_TABLE (is kmod-nft-queue loaded?)"
+		return 1
+	fi
+
+	sync_fw4_delay "$delay_pkts"
+
+	procd_open_instance
+	procd_set_param command "$PROG" -q "$qnum" -m "$max_inspect"
+	procd_set_param respawn 3600 5 5
+	procd_set_param stdout 0
+	procd_set_param stderr 1
+	procd_set_param file /etc/config/mtk_dpi /etc/mtk_dpi/custom_protos.txt
+	procd_close_instance
+
+	# Refresh HQoS rules if mtk_hqos is active so DPI ct mark mapping stays synced
+	[ -x /etc/init.d/mtk_hqos ] && /etc/init.d/mtk_hqos reload >/dev/null 2>&1 || true
+}
+
+stop_service() {
+	clean_nft
+	sync_fw4_delay ""
+	rm -f /var/run/mtk_dpi_stats.json /var/run/mtk_dpi_stats.json.tmp
+}
+
+reload_service() {
+	local enabled delay_pkts qnum
+	config_load mtk_dpi
+	config_get_bool enabled main enabled 1
+	config_get delay_pkts main delay_packets 25
+	config_get qnum main queue_num 100
+
+	if [ "$enabled" != "1" ]; then
+		stop
+		return 0
+	fi
+
+	if pidof mtk-dpid >/dev/null 2>&1; then
+		apply_nft "$delay_pkts" "$qnum"
+		sync_fw4_delay "$delay_pkts"
+		kill -HUP $(pidof mtk-dpid) 2>/dev/null || restart
+		[ -x /etc/init.d/mtk_hqos ] && /etc/init.d/mtk_hqos reload >/dev/null 2>&1 || true
+	else
+		start
+	fi
+}
+
+service_triggers() {
+	procd_add_reload_trigger "mtk_dpi"
+}

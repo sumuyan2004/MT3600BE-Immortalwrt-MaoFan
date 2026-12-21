@@ -1,0 +1,84 @@
+# ==============================================================================
+# MTK-DPI Built-in Chinese & Global Application Signature Pack (nDPI 5.0 format)
+# Categories follow nDPI 5.0 ndpi_protocol_category_t:
+#   1=Media  2=VPN  5=Web  6=Social  7=Download  8=Game  9=Chat  10=VoIP
+#   17=Streaming  19=SWUpdate  25=Music  26=Video  27=Shopping  28=Productivity
+#   29=FileSharing  109=AI
+# ==============================================================================
+
+# --- Gaming (cat=8) ---
+host:"pvp.qq.com",host:"yxzj.qq.com",host:"sgame.qq.com",host:"timi.qq.com"@HonorOfKings,cat=8
+host:"gp.qq.com",host:"pg.qq.com",host:"pubgm.qq.com",host:"gcloudsdk.com"@PeacekeeperElite,cat=8
+host:"lol.qq.com",host:"riotgames.com",host:"riotcdn.net",host:"leagueoflegends.com",host:"lolfly.com"@LeagueOfLegends,cat=8
+host:"mihoyo.com",host:"hoyoverse.com",host:"yuanshen.com",host:"bh3.com",host:"starrails.com",host:"zenlesszonezero.com",host:"mihayo.com"@MihoyoGames,cat=8
+host:"playvalorant.com",host:"val.qq.com",host:"valorant.com"@Valorant,cat=8
+host:"epicgames.com",host:"unrealengine.com",host:"ol.epicgames.com"@EpicGames,cat=8
+host:"battle.net",host:"blizzard.com",host:"battlenet.com.cn"@Blizzard,cat=8
+host:"playstation.com",host:"playstation.net",host:"sonyentertainmentnetwork.com",host:"xboxlive.com",host:"nintendo.net",host:"nintendo.com"@ConsoleGaming,cat=8
+host:"wegame.com.cn",host:"tgbus.com",host:"game.qq.com",host:"tgp.qq.com"@TencentGames
+host:"nie.163.com",host:"g.163.com",host:"game.163.com",host:"nsh.163.com",host:"my.163.com",host:"nie.netease.com"@NetEaseGames
+host:"steampowered.com",host:"steamcommunity.com",host:"steamgames.com"@Steam
+
+# --- Steam / Game Bulk Downloads separated from Gameplay (cat=7) ---
+host:"steamcontent.com",host:"steamserver.net",host:"steamstatic.com",host:"dl.steam.clngaa.com",host:"xz.pphimalayanrt.com"@SteamDownload,cat=7
+
+# --- Video & Live Streaming (cat=26 / cat=17) ---
+host:"bilibili.com",host:"bilivideo.com",host:"bilivideo.cn",host:"hdslb.com",host:"biliapi.net",host:"biliapi.com",host:"acgvideo.com",host:"b23.tv"@Bilibili,cat=26
+host:"douyin.com",host:"douyinvod.com",host:"douyincdn.com",host:"douyinpic.com",host:"douyinliving.com",host:"iesdouyin.com",host:"amemv.com",host:"snssdk.com",host:"bytedance.com",host:"zjcdn.com"@Douyin,cat=26
+host:"kuaishou.com",host:"yximgs.com",host:"gifshow.com",host:"kwimgs.com",host:"kwaicdn.com",host:"ksapisrv.com"@Kuaishou,cat=26
+host:"iqiyi.com",host:"iqiyipic.com",host:"qiyi.com",host:"qiyipic.com",host:"qy.net",host:"ppsimg.com"@iQIYI
+host:"v.qq.com",host:"video.qq.com",host:"vv.video.qq.com",host:"vm.gtimg.cn",host:"ugcbsy.qq.com"@TencentVideo,cat=26
+host:"youku.com",host:"ykimg.com",host:"soku.com",host:"mmstat.com"@Youku,cat=26
+host:"mgtv.com",host:"hunantv.com",host:"hitv.com",host:"imgo.tv"@MangoTV,cat=26
+host:"huya.com",host:"msstatic.com",host:"hycdn.cn"@Huya,cat=17
+host:"douyu.com",host:"douyucdn.cn",host:"douyutv.com"@Douyu,cat=17
+host:"youtube.com",host:"googlevideo.com",host:"ytimg.com",host:"youtu.be"@YouTube
+host:"netflix.com",host:"nflxvideo.net",host:"nflximg.net",host:"nflxso.net"@Netflix
+host:"twitch.tv",host:"ttvnw.net",host:"jtvnw.net"@Twitch
+
+# --- Chat, Messaging & Social (cat=9 / cat=6) ---
+host:"weixin.qq.com",host:"wx.qq.com",host:"wechat.com",host:"servicewechat.com",host:"qpic.cn",host:"qlogo.cn",host:"wxapp.tc.qq.com"@WeChat
+host:"im.qq.com",host:"qzone.qq.com",host:"ptlogin2.qq.com",host:"qun.qq.com",host:"qlogo.cn"@QQ
+host:"xiaohongshu.com",host:"xhscdn.com",host:"xhscdn.net",host:"fengkongcloud.com"@Xiaohongshu,cat=6
+host:"weibo.com",host:"weibo.cn",host:"weibocdn.com",host:"sinaimg.cn",host:"sinajs.cn"@SinaWeibo,cat=6
+host:"zhihu.com",host:"zhimg.com"@Zhihu,cat=6
+host:"tieba.baidu.com",host:"tbimg.com"@BaiduTieba,cat=6
+host:"dingtalk.com",host:"dingtalkapps.com",host:"dingtalk.cn"@DingTalk
+host:"feishu.cn",host:"larksuite.com",host:"larkoffice.com",host:"feishucdn.com"@Feishu,cat=9
+host:"work.weixin.qq.com",host:"wework.qpic.cn"@WeCom,cat=9
+host:"t.me",host:"telegram.org",host:"telegram.me"@Telegram
+host:"discord.com",host:"discordapp.com",host:"discordapp.net",host:"discord.gg"@Discord
+
+# --- VoIP / Online Meeting (cat=10) ---
+host:"meeting.tencent.com",host:"wemeet.qq.com",host:"voovmeeting.com"@TencentMeeting,cat=10
+host:"zoom.us",host:"zoom.com.cn"@Zoom
+
+# --- Bulk Downloads, Netdisks & Updates (cat=7 / cat=19) ---
+host:"xunlei.com",host:"sandai.net",host:"xycdn.com",host:"xlmc.sandai.net",host:"thunder.com"@Xunlei,cat=7
+host:"pan.baidu.com",host:"baidupcs.com",host:"pcs.baidu.com",host:"yun.baidu.com"@BaiduPan,cat=7
+host:"aliyundrive.com",host:"alipan.com",host:"aliyundrive.net"@AliyunPan,cat=7
+host:"pan.quark.cn",host:"drive.quark.cn",host:"quark.cn"@QuarkPan,cat=7
+host:"115.com",host:"115cdn.com",host:"anxia.com"@Pan115,cat=7
+host:"windowsupdate.com",host:"update.microsoft.com",host:"delivery.mp.microsoft.com",host:"download.windowsupdate.com"@WindowsUpdate,cat=19
+host:"apps.apple.com",host:"itunes.apple.com",host:"updates.cdn-apple.com",host:"swcdn.apple.com",host:"iosapps.itunes.apple.com"@AppleStore,cat=19
+host:"speedtest.net",host:"ooklaserver.net",host:"fast.com"@Speedtest,cat=7
+
+# --- Music (cat=25) ---
+host:"music.163.com",host:"music.126.net",host:"p1.music.126.net",host:"p2.music.126.net"@NetEaseMusic,cat=25
+host:"y.qq.com",host:"music.qq.com",host:"aqqmusic.tc.qq.com",host:"stream.qqmusic.qq.com"@QQMusic,cat=25
+host:"kugou.com",host:"kuwo.cn",host:"kgimg.com"@KugouMusic,cat=25
+host:"spotify.com",host:"scdn.co",host:"spotifycdn.com"@Spotify
+
+# --- Shopping & Lifestyle (cat=27) ---
+host:"taobao.com",host:"tmall.com",host:"tbcdn.cn",host:"taobaocdn.com",host:"alicdn.com"@Taobao
+host:"jd.com",host:"360buyimg.com",host:"jdcloud.com",host:"jcloudcs.com"@JD,cat=27
+host:"pinduoduo.com",host:"yangkeduo.com",host:"pddpic.com"@Pinduoduo,cat=27
+host:"meituan.com",host:"meituan.net",host:"dianping.com",host:"dpfile.com"@Meituan,cat=27
+host:"ctrip.com",host:"c-ctrip.com",host:"trip.com"@Ctrip,cat=27
+
+# --- AI & Developer Services (cat=109 / cat=28) ---
+host:"openai.com",host:"chatgpt.com",host:"oaistatic.com",host:"oaiusercontent.com"@OpenAI,cat=109
+host:"anthropic.com",host:"claude.ai"@Anthropic,cat=109
+host:"deepseek.com"@DeepSeek,cat=109
+host:"gemini.google.com",host:"generativelanguage.googleapis.com"@GeminiAI,cat=109
+host:"github.com",host:"githubusercontent.com",host:"githubassets.com"@GitHub

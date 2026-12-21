@@ -1,0 +1,130 @@
+#!/bin/sh
+# SPDX-License-Identifier: Apache-2.0
+
+. /usr/share/libubox/jshn.sh
+
+CUSTOM_PROTOS="/etc/mtk_dpi/custom_protos.txt"
+STATS_FILE="/var/run/mtk_dpi_stats.json"
+CATALOG_FILE="/var/run/mtk_dpi_catalog.json"
+DELAY_FILE="/var/run/mtk_dpi.delay"
+
+case "$1" in
+	list)
+		echo '{"status":{},"stats":{},"catalog":{},"clients":{},"reset_stats":{},"reload":{},"get_custom_protos":{},"set_custom_protos":{"content":"str"}}'
+		;;
+	call)
+		case "$2" in
+			status)
+				running=0
+				pidof mtk-dpid >/dev/null 2>&1 && running=1
+
+				nft_active=0
+				nft list table inet mtk_dpi >/dev/null 2>&1 && nft_active=1
+
+				fw_sw=$(uci -q get firewall.@defaults[0].flow_offloading)
+				fw_hw=$(uci -q get firewall.@defaults[0].flow_offloading_hw)
+				[ "$fw_sw" = "1" ] || fw_sw=0
+				[ "$fw_hw" = "1" ] || fw_hw=0
+
+				hqos_en=$(uci -q get mtk_hqos.main.enabled)
+				[ "$hqos_en" = "1" ] || hqos_en=0
+
+				dpi_hqos=$(uci -q get mtk_dpi.main.hqos_enable)
+				[ "$dpi_hqos" = "0" ] && dpi_hqos=0 || dpi_hqos=1
+
+				delay_pkts=0
+				[ -r "$DELAY_FILE" ] && delay_pkts=$(cat "$DELAY_FILE" 2>/dev/null)
+				case "$delay_pkts" in ''|*[!0-9]*) delay_pkts=0 ;; esac
+
+				ppe_bound=0
+				for f in /sys/kernel/debug/ppe*/bind /sys/kernel/debug/mtk_ppe*/bind; do
+					[ -r "$f" ] || continue
+					c=$(wc -l < "$f" 2>/dev/null)
+					ppe_bound=$((ppe_bound + ${c:-0}))
+				done
+
+				wed_active=0
+				for d in /sys/kernel/debug/wed*; do
+					[ -d "$d" ] && wed_active=1 && break
+				done
+
+				json_init
+				json_add_int running "$running"
+				json_add_int nft_active "$nft_active"
+				json_add_int fw_flow_offloading "$fw_sw"
+				json_add_int fw_flow_offloading_hw "$fw_hw"
+				json_add_int hqos_enabled "$hqos_en"
+				json_add_int dpi_hqos_enable "$dpi_hqos"
+				json_add_int delay_packets "$delay_pkts"
+				json_add_int ppe_bound_flows "$ppe_bound"
+				json_add_int wed_active "$wed_active"
+				json_dump
+				;;
+			stats)
+				if [ -s "$STATS_FILE" ]; then
+					cat "$STATS_FILE"
+				else
+					echo '{"categories":[],"apps":[],"devices":[],"events":[]}'
+				fi
+				;;
+			catalog)
+				if [ -s "$CATALOG_FILE" ]; then
+					cat "$CATALOG_FILE"
+				else
+					echo '{"categories":[],"apps":[]}'
+				fi
+				;;
+			clients)
+				json_init
+				json_add_array clients
+				if [ -r /tmp/dhcp.leases ]; then
+					while read -r _exp mac ip host _clid; do
+						[ -n "$ip" ] || continue
+						json_add_object ""
+						json_add_string ip "$ip"
+						json_add_string mac "$mac"
+						[ "$host" = "*" ] && host=""
+						json_add_string hostname "${host:-$ip}"
+						json_close_object
+					done < /tmp/dhcp.leases
+				fi
+				json_close_array
+				json_dump
+				;;
+			reset_stats)
+				for p in $(pidof mtk-dpid 2>/dev/null); do
+					kill -USR1 "$p" 2>/dev/null || true
+				done
+				json_init
+				json_add_boolean ok 1
+				json_dump
+				;;
+			reload)
+				/etc/init.d/mtk_dpi reload >/dev/null 2>&1 &
+				json_init
+				json_add_boolean ok 1
+				json_dump
+				;;
+			get_custom_protos)
+				content=""
+				[ -r "$CUSTOM_PROTOS" ] && content="$(cat "$CUSTOM_PROTOS" 2>/dev/null)"
+				json_init
+				json_add_string content "$content"
+				json_dump
+				;;
+			set_custom_protos)
+				read -r input
+				json_load "$input"
+				json_get_var content content
+				mkdir -p /etc/mtk_dpi
+				printf '%s\n' "$content" | tr -d '\r' > "$CUSTOM_PROTOS"
+				for p in $(pidof mtk-dpid 2>/dev/null); do
+					kill -HUP "$p" 2>/dev/null || true
+				done
+				json_init
+				json_add_boolean ok 1
+				json_dump
+				;;
+		esac
+		;;
+esac

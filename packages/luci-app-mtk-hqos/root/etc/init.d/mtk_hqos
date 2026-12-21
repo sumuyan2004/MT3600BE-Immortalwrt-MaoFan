@@ -64,6 +64,7 @@ apply_class_cb() {
 
 emit_rule_lines() {
 	local sec="$1"
+	local mode="${2:-all}"
 	local en proto dports ip_addr mac_addr dscp_match cls
 	config_get_bool en "$sec" enabled 1
 	[ "$en" = "1" ] || return 0
@@ -74,6 +75,13 @@ emit_rule_lines() {
 	config_get mac_addr "$sec" mac ''
 	config_get dscp_match "$sec" dscp ''
 	config_get cls "$sec" class_id ''
+
+	if [ "$mode" = "host" ] && [ -z "$ip_addr" ] && [ -z "$mac_addr" ]; then
+		return 0
+	fi
+	if [ "$mode" = "generic" ] && { [ -n "$ip_addr" ] || [ -n "$mac_addr" ]; }; then
+		return 0
+	fi
 
 	case "$cls" in ''|*[!0-9]*) return 0 ;; esac
 	[ "$cls" -lt 1 ] || [ "$cls" -gt 12 ] && return 0
@@ -185,6 +193,10 @@ apply_hqos() {
 
 	config_foreach apply_class_cb class
 
+	local dpi_enabled dpi_hqos
+	dpi_enabled=$(uci -q get mtk_dpi.main.enabled)
+	dpi_hqos=$(uci -q get mtk_dpi.main.hqos_enable)
+
 	local nft_file="/var/run/mtk_hqos.nft"
 	{
 		echo "table inet ${NFT_TABLE} {"
@@ -194,7 +206,18 @@ apply_hqos() {
 		echo "	}"
 		echo "	chain classify {"
 		echo "		type filter hook forward priority -5; policy accept;"
-		config_foreach emit_rule_lines rule
+		# 1. Explicit per-IP / per-MAC rules take highest priority
+		config_foreach emit_rule_lines rule host
+		# 2. DPI application/category classification (from mtk-dpid ct mark bits 12..15)
+		if [ "$dpi_enabled" = "1" ] && [ "${dpi_hqos:-1}" = "1" ]; then
+			local c hex_m
+			for c in 1 2 3 4 5 6 7 8 9 10 11 12; do
+				hex_m=$(printf '0x1000%x000' "$c")
+				printf '\t\tct mark & 0x1000f000 == %s counter meta priority set 1:%x goto apply_dscp\n' "$hex_m" "$c"
+			done
+		fi
+		# 3. Generic port/protocol/DSCP fallback rules
+		config_foreach emit_rule_lines rule generic
 		case "$def_cls" in
 			[1-9]|1[0-2])
 				printf '\t\tcounter meta priority set 1:%x goto apply_dscp\n' "$def_cls"
@@ -228,5 +251,5 @@ reload_service() {
 }
 
 service_triggers() {
-	procd_add_reload_trigger "mtk_hqos"
+	procd_add_reload_trigger "mtk_hqos" "mtk_dpi"
 }

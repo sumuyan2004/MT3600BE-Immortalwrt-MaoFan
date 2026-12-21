@@ -1,0 +1,45 @@
+{
+	"admin/network/mtk-dpi": {
+		"title": "DPI App Control",
+		"order": 57,
+		"action": {
+			"type": "firstchild"
+		},
+		"depends": {
+			"acl": [ "luci-app-mtk-dpi" ],
+			"uci": { "mtk_dpi": true }
+		}
+	},
+	"admin/network/mtk-dpi/overview": {
+		"title": "Traffic & Apps",
+		"order": 10,
+		"action": {
+			"type": "view",
+			"path": "mtk-dpi/overview"
+		}
+	},
+	"admin/network/mtk-dpi/filter": {
+		"title": "App Filter & Parental Control",
+		"order": 20,
+		"action": {
+			"type": "view",
+			"path": "mtk-dpi/filter"
+		}
+	},
+	"admin/network/mtk-dpi/hqos": {
+		"title": "App Hardware HQoS",
+		"order": 30,
+		"action": {
+			"type": "view",
+			"path": "mtk-dpi/hqos"
+		}
+	},
+	"admin/network/mtk-dpi/settings": {
+		"title": "Engine & Custom Rules",
+		"order": 40,
+		"action": {
+			"type": "view",
+			"path": "mtk-dpi/settings"
+		}
+	}
+}

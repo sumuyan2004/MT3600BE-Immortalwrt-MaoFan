@@ -1,0 +1,421 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: zh_Hans\n"
+
+msgid "DPI App Control"
+msgstr "DPI 应用识别与管控"
+
+msgid "Traffic & Apps"
+msgstr "实时统计与识别"
+
+msgid "App Filter & Parental Control"
+msgstr "应用过滤与家长控制"
+
+msgid "App Hardware HQoS"
+msgstr "应用级硬件 HQoS"
+
+msgid "Engine & Custom Rules"
+msgstr "引擎设置与自定义应用库"
+
+msgid "DPI Engine (nDPI 5.0)"
+msgstr "DPI 引擎 (nDPI 5.0)"
+
+msgid "PPE + WED 3.1 Offload"
+msgstr "PPE + WED 3.1 硬件加速"
+
+msgid "DPI Active / Offloaded"
+msgstr "DPI 活跃流 / 硬件卸载流"
+
+msgid "Live DPI Traffic Rate"
+msgstr "实时转发总速率"
+
+msgid "Blocked Connections"
+msgstr "今日累计拦截次数"
+
+msgid "Hardware HQoS Linkage"
+msgstr "硬件 HQoS 联动状态"
+
+msgid "Running"
+msgstr "运行中"
+
+msgid "Stopped"
+msgstr "已停止"
+
+msgid "%d protos | Delay %d pkts"
+msgstr "已载入 %d 协议 | 延迟 %d 包卸载"
+
+msgid "Enable in Engine Settings tab"
+msgstr "请在「引擎设置」页启用"
+
+msgid "PPE + WED 3.1"
+msgstr "PPE + WED 3.1 运行中"
+
+msgid "PPE Active"
+msgstr "PPE 硬件加速中"
+
+msgid "Software Only"
+msgstr "仅软件转发"
+
+msgid "PPE bound: %d flows"
+msgstr "PPE 硬件已绑定 %d 条流"
+
+msgid "Classified total: %d"
+msgstr "累计已识别 %d 条连接"
+
+msgid "Inspecting now: %d"
+msgstr "正在检测握手流：%d 条"
+
+msgid "Linked (HW)"
+msgstr "已联动 (硬件队列)"
+
+msgid "QDMA Hardware Queues Active"
+msgstr "QDMA 32 队列硬件调度中"
+
+msgid "Ready (HQoS Off)"
+msgstr "已就绪（HQoS 未开启）"
+
+msgid "Enable in Network -> HQoS"
+msgstr "请到「网络 → 硬件 QoS」启用"
+
+msgid "Disabled"
+msgstr "未启用"
+
+msgid "Hot-Reload Rules"
+msgstr "热重载规则"
+
+msgid "DPI rules reloaded."
+msgstr "已热重载 DPI 规则与配置。"
+
+msgid "Clear Daily Stats"
+msgstr "清空今日统计"
+
+msgid "Daily DPI statistics cleared."
+msgstr "已清空今日 DPI 流量统计。"
+
+msgid "Filter app or protocol..."
+msgstr "搜索应用名或协议..."
+
+msgid "Sort by Daily Traffic"
+msgstr "按今日流量排序"
+
+msgid "Sort by Live Rate"
+msgstr "按实时速率排序"
+
+msgid "Sort by Active Flows"
+msgstr "按活跃连接排序"
+
+msgid "Sort by Blocked Hits"
+msgstr "按拦截次数排序"
+
+msgid "Category"
+msgstr "分类"
+
+msgid "Active Flows"
+msgstr "活跃流数"
+
+msgid "Live Download"
+msgstr "实时下载"
+
+msgid "Live Upload"
+msgstr "实时上传"
+
+msgid "Daily Download"
+msgstr "今日下载"
+
+msgid "Daily Upload"
+msgstr "今日上传"
+
+msgid "HQoS Queue"
+msgstr "关联 HQoS 队列"
+
+msgid "Default"
+msgstr "默认"
+
+msgid "Waiting for forwarded LAN traffic..."
+msgstr "正在等待局域网转发流量..."
+
+msgid "Application"
+msgstr "应用名称"
+
+msgid "Flows (HW)"
+msgstr "流数 (硬件卸载)"
+
+msgid "Live Down / Up"
+msgstr "实时下行 / 上行"
+
+msgid "Daily Down / Up"
+msgstr "今日下行 / 上行"
+
+msgid "HQoS"
+msgstr "HQoS 队列"
+
+msgid "Blocked"
+msgstr "已拦截"
+
+msgid "No application traffic recorded yet."
+msgstr "暂未记录到应用流量。"
+
+msgid "Device"
+msgstr "设备"
+
+msgid "Daily Total"
+msgstr "今日总流量"
+
+msgid "Top Applications Used"
+msgstr "主要使用应用及流量占比"
+
+msgid "No active LAN device DPI records yet."
+msgstr "暂无在线设备的 DPI 应用记录。"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "SNI / Host"
+msgstr "SNI / 目标域名"
+
+msgid "Action / Queue"
+msgstr "动作 / 队列"
+
+msgid "Allowed"
+msgstr "放行"
+
+msgid "No DPI classification events yet."
+msgstr "暂无应用识别或拦截事件。"
+
+msgid "DPI Real-Time Traffic & Application Identification"
+msgstr "DPI 实时应用识别与流量统计"
+
+msgid "Powered by nDPI 5.0 + NFQUEUE + fw4 Smart Delayed Offload: inspects only initial handshake packets, then promotes flows directly to MT7987A PPE + WED 3.1 hardware acceleration while maintaining accurate hardware-MIB per-app and per-device traffic accounting."
+msgstr "基于 nDPI 5.0 + NFQUEUE + fw4 智能延迟卸载架构：仅检测每条连接的前若干握手包，识别完成后立即交给 MT7987A PPE + WED 3.1 硬件满血加速，并结合 PPE MIB 硬件计数精准统计每个应用与设备的实时速率和累计流量。"
+
+msgid "Traffic Breakdown by Category"
+msgstr "按应用分类流量统计"
+
+msgid "Application Traffic Leaderboard (Hardware-Accelerated Accounting)"
+msgstr "应用流量排行榜（硬件加速精准统计）"
+
+msgid "Per-Device Application Usage"
+msgstr "各终端设备应用使用分布"
+
+msgid "Recent DPI Classification & Block Events"
+msgstr "最近应用识别与拦截事件"
+
+msgid "Application Filtering & Parental Control"
+msgstr "应用过滤与家长控制"
+
+msgid "Block specific applications or entire categories for all devices or selected MAC/IP addresses during scheduled hours. Works seamlessly with PPE + WED 3.1 hardware acceleration — blocked flows are terminated with TCP RST / UDP Drop and never offloaded to hardware."
+msgstr "按应用或分类对全部设备或指定 MAC/IP 设备进行时段屏蔽。与 PPE + WED 3.1 硬件加速无缝共存——被拦截的连接将立即发送 TCP RST / 丢弃 UDP，绝不会进入硬件卸载流表。"
+
+msgid "Exempt Whitelist"
+msgstr "免过滤白名单"
+
+msgid "Whitelisted Devices (IP or MAC)"
+msgstr "白名单设备（IP 或 MAC）"
+
+msgid "Devices listed here are never blocked by any Application Filter rule below."
+msgstr "加入此列表的设备不受下方任何应用过滤规则限制。"
+
+msgid "Application Filter Rules"
+msgstr "应用过滤规则列表"
+
+msgid "After clicking Save & Apply, rules hot-reload and existing hardware-offloaded connections of newly blocked apps are evicted immediately."
+msgstr "点击「保存并应用」后规则将热重载，并立即清理已被拦截应用的现存硬件卸载连接，秒级生效。"
+
+msgid "Edit Application Filter Rule"
+msgstr "编辑应用过滤规则"
+
+msgid "Enable"
+msgstr "启用"
+
+msgid "Rule Name"
+msgstr "规则名称"
+
+msgid "e.g., Night Gaming & Short Video Block"
+msgstr "例如：夜间禁止游戏与短视频"
+
+msgid "Target Scope"
+msgstr "生效范围"
+
+msgid "All LAN Devices"
+msgstr "全部局域网设备"
+
+msgid "Specific MAC Address(es)"
+msgstr "指定 MAC 地址"
+
+msgid "Specific IP Address(es)"
+msgstr "指定 IP 地址"
+
+msgid "Target IP / MAC"
+msgstr "目标 IP / MAC"
+
+msgid "Comma-separated MAC or IP addresses. You can pick from online DHCP devices."
+msgstr "支持逗号分隔多个 MAC 或 IP，可直接从在线 DHCP 设备下拉选择。"
+
+msgid "Match Mode"
+msgstr "匹配方式"
+
+msgid "Specific Applications"
+msgstr "按指定应用"
+
+msgid "Entire Categories"
+msgstr "按整个应用分类"
+
+msgid "Blocked Applications"
+msgstr "拦截的应用列表"
+
+msgid "Comma-separated protocol names (e.g. Douyin, Kuaishou, Bilibili, HonorOfKings, PeacekeeperElite, MihoyoGames, Steam, BitTorrent, Xunlei, WeChat, QQ, YouTube)."
+msgstr "逗号分隔的应用标识（如 Douyin, Kuaishou, Bilibili, HonorOfKings, PeacekeeperElite, MihoyoGames, Steam, BitTorrent, Xunlei, WeChat, QQ, YouTube 等）。"
+
+msgid "Blocked Categories"
+msgstr "拦截的分类列表"
+
+msgid "Comma-separated category keys: game, voip, video, chat, web, shopping, download, music, vpn."
+msgstr "逗号分隔的分类标识：game（游戏）、voip（通话）、video（视频）、chat（社交）、web（网页）、shopping（购物）、download（下载/网盘/P2P）、music（音乐）、vpn（代理）。"
+
+msgid "Active Weekdays"
+msgstr "生效星期"
+
+msgid "Comma-separated days: 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat. Leave empty for every day."
+msgstr "逗号分隔：0=周日, 1=周一, 2=周二, 3=周三, 4=周四, 5=周五, 6=周六，留空表示每天生效。"
+
+msgid "Every Day (0-6)"
+msgstr "每天 (0-6)"
+
+msgid "Weekdays Mon-Fri (1-5)"
+msgstr "工作日 周一至周五 (1-5)"
+
+msgid "Weekends Sat-Sun (0,6)"
+msgstr "周末 周六至周日 (0,6)"
+
+msgid "Start Time"
+msgstr "开始时间"
+
+msgid "24-hour HH:MM (leave empty for all day). Overnight windows like 22:00 to 07:00 are supported."
+msgstr "24 小时制 HH:MM（留空表示全天），支持跨午夜时段（如 22:00 至 07:00）。"
+
+msgid "End Time"
+msgstr "结束时间"
+
+msgid "Quick Reference: Built-in Application Identifiers"
+msgstr "内置主流应用标识速查表"
+
+msgid "Gaming"
+msgstr "游戏"
+
+msgid "VoIP / Video Calls"
+msgstr "语音/视频通话"
+
+msgid "Video & Live Streaming"
+msgstr "视频与直播"
+
+msgid "Chat & Social"
+msgstr "社交与聊天"
+
+msgid "Web / Office / AI"
+msgstr "网页/办公/AI"
+
+msgid "Shopping & Lifestyle"
+msgstr "购物与生活"
+
+msgid "Downloads / Netdisk / P2P"
+msgstr "下载/网盘/P2P"
+
+msgid "Music"
+msgstr "音乐"
+
+msgid "VPN & Remote Access"
+msgstr "代理与远程"
+
+msgid "Network & Other"
+msgstr "网络与其他"
+
+msgid "0 - Do Not Override (Use HQoS Default)"
+msgstr "0 - 不干预（使用硬件 QoS 默认规则）"
+
+msgid "MT7987A Hardware QoS (QDMA HQoS) is ENABLED. Flows classified by nDPI 5.0 automatically inherit the hardware queue priority below before being offloaded into PPE + WED 3.1 silicon."
+msgstr "MT7987A 硬件 QoS (QDMA HQoS) 已启用！经 nDPI 5.0 识别出的应用流将在卸载进 PPE + WED 3.1 芯片前，自动绑定到下方对应的 QDMA 硬件优先级队列。"
+
+msgid "MT7987A Hardware QoS (QDMA HQoS) is currently DISABLED. Enable it under Network -> Hardware QoS (HQoS) to activate line-rate hardware queue shaping for these DPI classes."
+msgstr "MT7987A 硬件 QoS (QDMA HQoS) 当前未启用。请前往「网络 → 硬件 QoS」开启，即可让下方 DPI 应用分类享受线速硬件队列调度与限速。"
+
+msgid "Open Hardware QoS Settings"
+msgstr "前往硬件 QoS 设置"
+
+msgid "Application-Level Hardware HQoS Linkage"
+msgstr "应用级硬件 HQoS 联动映射"
+
+msgid "Map DPI application categories and individual applications directly to MT7987A 32-queue QDMA Hardware QoS classes (1–12). Both upload and download directions of each flow automatically match the assigned hardware queue."
+msgstr "将 DPI 识别出的应用分类或单个应用直接映射到 MT7987A 32 队列 QDMA 硬件 QoS 分类（1–12）。同一条连接的上行与下行方向会自动命中对应的硬件队列。"
+
+msgid "Linkage Control"
+msgstr "联动开关"
+
+msgid "Enable DPI -> Hardware HQoS Linkage"
+msgstr "启用 DPI 联动硬件 HQoS"
+
+msgid "Category -> Hardware HQoS Class Mapping"
+msgstr "应用分类 → 硬件 HQoS 队列映射"
+
+msgid "Default hardware queue class assigned to each DPI category."
+msgstr "为每个应用大类指定默认绑定的硬件 QoS 优先级分类。"
+
+msgid "Application Category"
+msgstr "应用分类"
+
+msgid "Target Hardware HQoS Class"
+msgstr "目标硬件 HQoS 分类"
+
+msgid "Per-Application HQoS Overrides"
+msgstr "单应用精细 HQoS 覆盖规则"
+
+msgid "Fine-grained overrides take precedence over Category mappings (for example, shape SteamDownload into Bulk Class 4 while keeping Steam gameplay in Class 1)."
+msgstr "单应用规则优先于大类映射（例如：将 Steam 游戏下载单独放入低优先 Class 4 限速，而 Steam 联机游戏保持最高优先 Class 1）。"
+
+msgid "Application Identifier"
+msgstr "应用标识"
+
+msgid "DPI Engine Settings & Custom Signatures"
+msgstr "DPI 引擎设置与自定义应用特征库"
+
+msgid "Configure nDPI 5.0 delayed hardware offload thresholds and define custom application signatures."
+msgstr "调整 nDPI 5.0 延迟硬件卸载阈值，并可在线自定义新增应用域名/端口特征。"
+
+msgid "Engine & Delayed Offload Parameters"
+msgstr "引擎与延迟卸载参数"
+
+msgid "Enable DPI Engine"
+msgstr "启用 DPI 应用识别引擎"
+
+msgid "When disabled, fw4 automatically reverts to stock zero-delay PPE + WED hardware offloading."
+msgstr "关闭后，防火墙将自动恢复原生零延迟 PPE + WED 硬件卸载。"
+
+msgid "Delayed Offload Fallback Threshold (Packets)"
+msgstr "延迟卸载兜底阈值（数据包数）"
+
+msgid "Unclassified flows stay on CPU for at most this many packets before being promoted to PPE + WED hardware offload. Flows identified earlier (typically 1–6 packets) offload immediately upon classification."
+msgstr "未识别连接最多在 CPU 路径停留此包数，超过后自动进入 PPE + WED 硬件卸载；提前识别出的应用（通常仅需 1–6 包）会立刻卸载，无需等满阈值。"
+
+msgid "Max nDPI Inspection Packets per Flow"
+msgstr "单流最大 nDPI 检测包数"
+
+msgid "Maximum packets inspected by nDPI 5.0 per connection before finalizing classification and freeing flow inspection memory. Keep <= Delayed Offload Threshold."
+msgstr "每条连接最多送入 nDPI 5.0 检测的包数，到达后立即定型并释放检测状态内存。建议保持 ≤ 延迟卸载阈值。"
+
+msgid "LAN Bridge Interface"
+msgstr "局域网网桥接口"
+
+msgid "NFQUEUE Number"
+msgstr "NFQUEUE 队列编号"
+
+msgid "Custom Application Signature Rules (/etc/mtk_dpi/custom_protos.txt)"
+msgstr "自定义应用特征规则（/etc/mtk_dpi/custom_protos.txt）"
+
+msgid "Add custom apps using standard nDPI 5.0 syntax, one rule per line. Example: host:\"example.com\",host:\"cdn.example.com\"@MyVideoApp,cat=26 or tcp:25565@Minecraft,cat=8. Categories: 8=Game, 10=VoIP, 26=Video, 9=Chat, 5=Web, 27=Shopping, 7=Download, 25=Music, 2=VPN."
+msgstr "使用标准 nDPI 5.0 语法每行定义一条自定义应用。示例：host:\"example.com\",host:\"cdn.example.com\"@MyVideoApp,cat=26 或 tcp:25565@Minecraft,cat=8。分类号：8=游戏、10=通话、26=视频、9=社交、5=网页、27=购物、7=下载、25=音乐、2=代理。"
+
+msgid "Custom application rules saved and nDPI engine hot-reloaded."
+msgstr "自定义应用规则已保存，nDPI 5.0 引擎已热重载生效。"
+
+msgid "Save & Hot-Reload Custom Signatures"
+msgstr "保存并热重载特征库"

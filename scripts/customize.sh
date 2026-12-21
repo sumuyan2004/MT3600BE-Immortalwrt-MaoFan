@@ -85,6 +85,25 @@ for p in "${REPO_DIR}"/patches/iwinfo/*.patch; do
 	sed -i 's/\r$//' "${IWINFO_PATCH_DEST}/${base}"
 done
 
+# 4b. Inject firewall4 DPI delayed-offload patch (keeps PPE + WED 3.1 active alongside nDPI 5.0)
+FW4_PATCH_DEST="${OPENWRT_DIR}/package/network/config/firewall4/patches"
+if [ -d "${REPO_DIR}/patches/firewall4" ] && [ -d "${OPENWRT_DIR}/package/network/config/firewall4" ]; then
+	mkdir -p "${FW4_PATCH_DEST}"
+	echo "--- Installing firewall4 DPI delayed-offload patches into ${FW4_PATCH_DEST} ---"
+	for p in "${REPO_DIR}"/patches/firewall4/*.patch; do
+		[ -f "$p" ] || continue
+		base="$(basename "$p")"
+		cp -v "$p" "${FW4_PATCH_DEST}/${base}"
+		sed -i 's/\r$//' "${FW4_PATCH_DEST}/${base}"
+	done
+fi
+
+# 4c. Patch LuCI wireless.js + zh_Hans PO for manual SU-MIMO & MU-MIMO switches
+if [ -f "${OPENWRT_DIR}/feeds/luci/modules/luci-mod-network/htdocs/luci-static/resources/view/network/wireless.js" ]; then
+	echo "--- Patching LuCI wireless.js for manual SU-MIMO & MU-MIMO switches ---"
+	python3 "${REPO_DIR}/scripts/patch_luci_wireless_mimo.py" "${OPENWRT_DIR}"
+fi
+
 # 5. Install custom LuCI packages + MaoFan theme & home network dashboard
 CUSTOM_PKG_DEST="${OPENWRT_DIR}/package/custom"
 rm -rf "${CUSTOM_PKG_DEST}"
@@ -123,8 +142,8 @@ else
 fi
 
 # Normalize line endings & ensure executable bits on all scripts (critical when pushed from Windows)
-find "${CUSTOM_PKG_DEST}" -type f \( -name '*.sh' -o -name '*.js' -o -name '*.json' -o -name '*.po' -o -name 'Makefile' -o -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/*' -o -path '*/etc/config/*' -o -path '*/etc/uci-defaults/*' \) -exec sed -i 's/\r$//' {} +
-find "${CUSTOM_PKG_DEST}" -type f \( -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/rpcd/*' -o -path '*/usr/libexec/maofan-*' -o -path '*/etc/uci-defaults/*' \) -exec chmod 0755 {} +
+find "${CUSTOM_PKG_DEST}" -type f \( -name '*.sh' -o -name '*.js' -o -name '*.json' -o -name '*.po' -o -name '*.c' -o -name '*.h' -o -name '*.txt' -o -name '*.init' -o -name '*.config' -o -name 'Makefile' -o -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/*' -o -path '*/etc/config/*' -o -path '*/etc/uci-defaults/*' \) -exec sed -i 's/\r$//' {} +
+find "${CUSTOM_PKG_DEST}" -type f \( -name '*.init' -o -path '*/etc/init.d/*' -o -path '*/etc/rc.button/*' -o -path '*/etc/hotplug.d/*' -o -path '*/usr/bin/*' -o -path '*/usr/libexec/rpcd/*' -o -path '*/usr/libexec/maofan-*' -o -path '*/etc/uci-defaults/*' \) -exec chmod 0755 {} +
 
 # 6. Install custom rootfs overlay files
 echo "--- Installing rootfs overlay files into ${OPENWRT_DIR}/files ---"
